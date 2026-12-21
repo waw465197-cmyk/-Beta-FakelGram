@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c0d13">
+<title>fakelGram</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0c0d13; --surface: #14151f; --surface-2: #1d2030; --border: rgba(255,255,255,.1);
+    --text: #f3f4fa; --text-dim: #9ea4bd; --text-mute: #676c84;
+    --accent: #7c5cff; --accent-2: #5b45e8; --danger: #f43f5e;
+    --success: #34d399; --gold: #fbbf24; --tt-pink: #fe2c55;
+    --font-size: 15px; --bubble-radius: 18px; --nav-h: 64px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+  }
+  body.light {
+    --bg: #f3f4f8; --surface: #ffffff; --surface-2: #ebedf4; --border: rgba(18,20,32,.09);
+    --text: #141622; --text-dim: #5b6075; --text-mute: #8a90a6;
+  }
+  body.compact .chat-item, body.compact .user-card { padding: 9px 12px; border-radius: 14px; }
+  body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none !important; transition: none !important; }
+  body.math-bg {
+    background-image:
+      linear-gradient(to right, rgba(124,92,255,.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(124,92,255,.08) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
+  html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: var(--font-size); }
+  .app { height: 100%; position: relative; display: flex; flex-direction: column; }
+  @keyframes flow { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+  @keyframes ttHeartPop {
+    0% { transform: scale(.7); }
+    45% { transform: scale(1.28); }
+    75% { transform: scale(.94); }
+    100% { transform: scale(1); }
+  }
+  @keyframes ttBurst {
+    0% { opacity: 0; transform: translate(-50%,-50%) scale(.4) rotate(-14deg); }
+    25% { opacity: 1; transform: translate(-50%,-50%) scale(1.18) rotate(6deg); }
+    65% { opacity: 1; transform: translate(-50%,-58%) scale(1) rotate(-4deg); }
+    100% { opacity: 0; transform: translate(-50%,-78%) scale(1.35) rotate(0deg); }
+  }
+  .flow-text { background: linear-gradient(90deg,#7c5cff,#ec4899,#fbbf24,#34d399,#7c5cff); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: flow 7s linear infinite; font-weight: 800; }
+
+  .furicoin { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg,#fbbf24,#ec4899); color: #fff; font-size: 11px; font-weight: 900; flex-shrink: 0; }
+  .coin-balance { display: inline-flex; align-items: center; gap: 6px; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.35); padding: 6px 11px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--gold); cursor: pointer; flex-shrink: 0; }
+
+  #main { position: absolute; inset: 0; display: flex; flex-direction: column; padding-bottom: calc(var(--nav-h) + var(--safe-bottom)); min-height: 0; }
+  .topbar { padding: 12px 14px; padding-top: max(12px, var(--safe-top)); background: rgba(20,21,31,.94); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex-shrink: 0; min-height: 60px; z-index: 25; position: relative; }
+  body.light .topbar { background: rgba(255,255,255,.94); }
+  .brand-wrap { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; position: relative; z-index: 2; }
+  .brand-mark { width: 28px; height: 28px; border-radius: 9px; background: linear-gradient(135deg,#7c5cff,#ec4899); color: #fff; font-size: 14px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 4px 12px rgba(124,92,255,.35); }
+  .topbar .title { font-size: 19px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-btn { width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; font-size: 17px; }
+
+  .tab-content { display: none; flex: 1; flex-direction: column; overflow: hidden; position: relative; min-height: 0; }
+  .tab-content.active { display: flex; }
+  .chats-wrap { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 14px 28px; display: flex; flex-direction: column; gap: 11px; }
+
+  .swipe-hint { font-size: 11px; color: var(--text-mute); text-align: center; padding: 2px 0; user-select: none; }
+  .stories-drawer { max-height: 0; opacity: 0; overflow: hidden; pointer-events: none; background: var(--surface); border: 0 solid var(--border); border-radius: 20px; transition: max-height .24s ease, opacity .2s ease, padding .2s ease; padding: 0 14px; touch-action: pan-y; }
+  .stories-drawer.open { max-height: 175px; opacity: 1; pointer-events: auto; border-width: 1px; padding: 12px 14px; }
+  .stories-drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .stories-drawer-title { font-size: 12px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; color: var(--text-dim); }
+  .stories-bar { display: flex; gap: 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .stories-bar::-webkit-scrollbar { display: none; }
+  .story-slot { width: 68px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
+  .story-ring { width: 62px; height: 62px; border-radius: 50%; padding: 2.5px; background: linear-gradient(135deg,#7c5cff,#ec4899,#fbbf24); display: flex; align-items: center; justify-content: center; position: relative; }
+  .story-ring.add { background: var(--surface-2); border: 1.5px dashed var(--border); }
+  .story-ring.seen { background: var(--surface-2); }
+  .story-inner { width: 100%; height: 100%; border-radius: 50%; background: var(--surface); border: 2px solid var(--bg); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; color: var(--text); }
+  .story-inner img, .story-inner video { width: 100%; height: 100%; object-fit: cover; }
+  .story-plus { position: absolute; right: -1px; bottom: -1px; width: 20px; height: 20px; border-radius: 50%; background: #38bdf8; color: #fff; font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: center; border: 2px solid var(--surface); }
+  .story-name { font-size: 11px; color: var(--text-dim); width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+
+  .search-box { display: flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 2px 10px 2px 12px; width: 100%; }
+  .search-input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: var(--text); font-size: 14px; padding: 10px 0; font-family: inherit; }
+  .search-clear { width: 26px; height: 26px; border: none; border-radius: 50%; background: var(--surface-2); color: var(--text-dim); cursor: pointer; display: none; align-items: center; justify-content: center; }
+  .search-clear.show { display: flex; }
+  .list-label { font-size: 11px; color: var(--text-mute); text-transform: uppercase; letter-spacing: .8px; font-weight: 700; padding: 2px 4px; display: flex; align-items: center; justify-content: space-between; }
+
+  .avatar { border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; overflow: hidden; flex-shrink: 0; border: 1px solid rgba(255,255,255,.14); cursor: pointer; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .avatar.fav-av { background: linear-gradient(135deg, #e11d48, #9f1239); border: none; }
+  .avatar.fav-av svg { width: 52%; height: 52%; fill: #fff; display: block; }
+  .avatar-xs { width: 30px; height: 30px; font-size: 12px; }
+  .avatar-sm { width: 44px; height: 44px; font-size: 16px; }
+  .avatar-md { width: 48px; height: 48px; font-size: 18px; }
+  .avatar-lg { width: 98px; height: 98px; font-size: 38px; border: 4px solid var(--bg); }
+
+  .user-card { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px; cursor: pointer; }
+  .user-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .user-name-row { display: flex; align-items: center; gap: 5px; }
+  .user-name { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-nick { font-size: 12px; color: #9b87ff; font-weight: 600; }
+  .user-sub { font-size: 12px; color: var(--text-dim); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .user-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .online-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); display: inline-block; }
+  .mini-btn { border: none; border-radius: 11px; padding: 8px 11px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .mini-btn.primary { background: linear-gradient(135deg,var(--accent-2),var(--accent)); color: #fff; }
+  .mini-btn.soft { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+  .chat-item { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px; cursor: pointer; }
+  .chat-item-info { flex: 1; min-width: 0; }
+  .chat-item-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
+  .chat-item-preview { font-size: 13px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+  /* TikTok overlay */
+  #tiktokOverlay { position: fixed; inset: 0; bottom: calc(var(--nav-h) + var(--safe-bottom)); z-index: 40; background: #07080d; display: none; flex-direction: column; overflow: hidden; user-select: none; touch-action: none; }
+  #tiktokOverlay.open { display: flex; }
+
+  .tt-stage { position: relative; flex: 1; width: 100%; height: 100%; overflow: hidden; }
+  .tt-slide { position: absolute; inset: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #07080d; will-change: transform; transition: transform .26s cubic-bezier(.22,.8,.36,1); overflow: hidden; }
+  .tt-slide.dragging { transition: none; }
+  .tt-slide-bg { position: absolute; inset: -24px; filter: blur(28px) brightness(.45) saturate(1.2); transform: scale(1.1); pointer-events: none; }
+  .tt-slide-bg video { width: 100%; height: 100%; object-fit: cover; }
+  .tt-slide video.fit-contain { position: relative; z-index: 2; width: 100%; height: 100%; object-fit: contain; background: transparent; }
+  .tt-slide video.fit-cover { position: relative; z-index: 2; width: 100%; height: 100%; object-fit: cover; }
+  .tt-slide iframe { position: relative; z-index: 2; width: 100%; height: 100%; border: none; background: #07080d; }
+
+  .tt-burst-heart { position: fixed; left: 50%; top: 50%; z-index: 30; pointer-events: none; width: 104px; height: 104px; display: none; }
+  .tt-burst-heart.show { display: block; animation: ttBurst .72s cubic-bezier(.16,.84,.3,1) forwards; }
+  .tt-burst-heart svg { width: 100%; height: 100%; fill: var(--tt-pink); filter: drop-shadow(0 10px 28px rgba(254,44,85,.55)); }
+
+  .tt-empty { position: relative; z-index: 5; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 18px; text-align: center; background: radial-gradient(circle at 50% 40%, rgba(124,92,255,.16), transparent 64%), #07080d; }
+  .tt-empty-card { width: 100%; max-width: 340px; background: rgba(20,21,31,.94); border: 1px solid rgba(255,255,255,.12); border-radius: 24px; padding: 24px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.55); }
+  .tt-empty-icon { width: 58px; height: 58px; border-radius: 18px; background: linear-gradient(135deg,#fe2c55,#7c5cff); display: flex; align-items: center; justify-content: center; font-size: 28px; color: #fff; font-weight: 900; }
+  .tt-empty-title { font-size: 19px; font-weight: 800; color: #fff; }
+  .tt-empty-sub { font-size: 13px; color: var(--text-dim); line-height: 1.45; }
+  .tt-publish-cta { width: 100%; padding: 13px 16px; border: none; border-radius: 14px; background: linear-gradient(135deg,#fe2c55,#7c5cff); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+
+  .tt-pause-pill { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 14; padding: 10px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,.24); background: rgba(12,13,19,.78); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; display: none; backdrop-filter: blur(10px); }
+  .tt-pause-pill.show { display: inline-flex; align-items: center; gap: 8px; }
+
+  .tt-top-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 16; padding: max(12px, var(--safe-top)) 14px 18px; background: linear-gradient(to bottom, rgba(4,5,10,.82), rgba(4,5,10,.32) 60%, transparent); display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none; }
+  .tt-top-bar > * { pointer-events: auto; }
+  .tt-brand-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 7px; border-radius: 999px; background: rgba(20,21,31,.76); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(14px); color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; flex-shrink: 0; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  .tt-brand-pill img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+  .tt-top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .tt-icon-btn { width: 40px; height: 40px; border: 1px solid rgba(255,255,255,.2); border-radius: 50%; background: rgba(20,21,31,.78); color: #fff; font-size: 17px; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(12px); box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+  .tt-icon-btn.upload-glow { background: linear-gradient(135deg,#fe2c55,#7c5cff); border: none; font-size: 22px; font-weight: 900; }
+  .tt-icon-btn.hidden { display: none; }
+
+  .tt-side-dock { position: absolute; right: 10px; bottom: 26px; z-index: 16; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .tt-av-btn { width: 50px; height: 50px; border-radius: 50%; border: 2px solid #fff; background: linear-gradient(135deg,#7c5cff,#ec4899); overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 22px rgba(0,0,0,.55); }
+  .tt-av-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tt-dock-wrap { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .tt-dock-btn { width: 48px; height: 48px; border: none; background: transparent; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; filter: drop-shadow(0 4px 12px rgba(0,0,0,.6)); transition: transform .15s ease; }
+  .tt-dock-btn:active { transform: scale(.9); }
+  .tt-dock-btn svg { width: 34px; height: 34px; fill: rgba(20,21,31,.58); stroke: #fff; stroke-width: 2; transition: fill .18s ease, stroke .18s ease; }
+  .tt-dock-btn.liked svg { fill: var(--tt-pink); stroke: var(--tt-pink); animation: ttHeartPop .36s cubic-bezier(.17,.89,.32,1.49); }
+  .tt-dock-count { font-size: 12px; font-weight: 800; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.95); }
+  .tt-counter { font-size: 11px; font-weight: 800; color: #fff; background: rgba(20,21,31,.82); border: 1px solid rgba(255,255,255,.16); padding: 3px 9px; border-radius: 999px; backdrop-filter: blur(10px); }
+
+  .tt-bottom-meta { position: absolute; left: 14px; right: 74px; bottom: 18px; z-index: 16; color: #fff; display: flex; flex-direction: column; gap: 6px; text-shadow: 0 1px 10px rgba(0,0,0,.92); pointer-events: none; }
+  .tt-bottom-meta > * { pointer-events: auto; }
+  .tt-author-line { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; cursor: pointer; width: fit-content; white-space: nowrap; padding: 5px 11px 5px 9px; border-radius: 999px; background: rgba(20,21,31,.72); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(10px); }
+  .tt-author-line small { font-weight: 500; opacity: .78; }
+  .tt-desc { font-size: 13.5px; line-height: 1.38; max-height: 52px; overflow: hidden; }
+  .tt-sound { font-size: 12px; color: rgba(255,255,255,.88); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tt-progress-wrap { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.22); z-index: 18; cursor: pointer; }
+  .tt-progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg,#fe2c55,#7c5cff); pointer-events: none; }
+
+  /* Comments Sheet */
+  .tt-comments-backdrop { position: fixed; inset: 0; z-index: 5200; background: rgba(0,0,0,.58); backdrop-filter: blur(5px); display: none; align-items: flex-end; }
+  .tt-comments-backdrop.open { display: flex; }
+  .tt-comments-sheet { width: 100%; max-height: 78dvh; background: var(--surface); border-top: 1px solid var(--border); border-radius: 24px 24px 0 0; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 -16px 48px rgba(0,0,0,.65); transform: translateY(0); transition: transform .22s ease; }
+  .tt-sheet-handle-wrap { padding: 8px 0 2px; display: flex; justify-content: center; cursor: grab; touch-action: none; }
+  .tt-sheet-handle { width: 42px; height: 4px; border-radius: 999px; background: var(--border); }
+  .tt-comments-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 16px 12px; border-bottom: 1px solid var(--border); }
+  .tt-comments-title { font-size: 15px; font-weight: 800; }
+  .tt-quick-emojis { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; background: var(--surface); }
+  .tt-quick-emojis::-webkit-scrollbar { display: none; }
+  .tt-emoji-chip { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 999px; padding: 4px 10px; font-size: 15px; cursor: pointer; flex-shrink: 0; line-height: 1.2; }
+  .tt-emoji-chip:active { transform: scale(.92); }
+  .tt-comments-list { flex: 1; min-height: 180px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .tt-comments-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 36px 16px; text-align: center; color: var(--text-dim); gap: 6px; }
+  .tt-comments-empty strong { font-size: 15px; color: var(--text); }
+  .tt-comment-thread { display: flex; flex-direction: column; gap: 8px; }
+  .tt-comment-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 14px; background: rgba(255,255,255,.02); border: 1px solid transparent; }
+  body.light .tt-comment-row { background: rgba(18,20,32,.025); }
+  .tt-comment-row.pinned { border-color: rgba(251,191,36,.42); background: rgba(251,191,36,.07); }
+  .tt-comment-replies { margin-left: 38px; display: flex; flex-direction: column; gap: 6px; border-left: 2px solid var(--border); padding-left: 10px; }
+  .tt-comment-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .tt-comment-author { font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .tt-comment-author span.nick { color: var(--text-mute); font-weight: 500; }
+  .tt-pin-tag { font-size: 10.5px; font-weight: 800; color: var(--gold); background: rgba(251,191,36,.15); padding: 1px 6px; border-radius: 999px; }
+  .tt-comment-text { font-size: 14px; line-height: 1.4; color: var(--text); word-break: break-word; }
+  .tt-comment-actions { display: flex; align-items: center; gap: 12px; margin-top: 2px; font-size: 11.5px; color: var(--text-mute); }
+  .tt-cmt-act-btn { border: none; background: transparent; color: var(--text-dim); font-size: 11.5px; font-weight: 700; cursor: pointer; padding: 0; display: inline-flex; align-items: center; gap: 4px; }
+  .tt-cmt-act-btn.liked { color: var(--tt-pink); }
+  .tt-cmt-act-btn.danger { color: #fda4af; }
+  .tt-reply-banner { display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 14px; background: var(--surface-2); border-top: 1px solid var(--border); font-size: 12px; color: var(--text-dim); }
+  .tt-reply-banner.show { display: flex; }
+  .tt-reply-banner strong { color: var(--text); }
+  .tt-reply-cancel { border: none; background: transparent; color: var(--text-dim); font-weight: 700; cursor: pointer; font-size: 13px; }
+  .tt-comment-form { display: flex; align-items: center; gap: 8px; padding: 10px 14px calc(10px + var(--safe-bottom)); background: var(--surface-2); border-top: 1px solid var(--border); }
+  .tt-comment-input { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 10px 14px; color: var(--text); font-size: 14px; outline: none; font-family: inherit; }
+  .tt-comment-meta-right { font-size: 11px; color: var(--text-mute); flex-shrink: 0; }
+  .tt-comment-send { border: none; border-radius: 999px; padding: 10px 16px; background: linear-gradient(135deg,#fe2c55,#7c5cff); color: #fff; font-size: 13px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
+
+  .tt-dropzone { border: 2px dashed rgba(124,92,255,.55); border-radius: 16px; padding: 16px 14px; text-align: center; background: var(--bg); cursor: pointer; display: flex; flex-direction: column; gap: 5px; }
+  .tt-dropzone strong { font-size: 14px; }
+  .tt-dropzone span { font-size: 12px; color: var(--text-dim); }
+  .tt-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tt-tag-chip { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+  .profile { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; }
+  .profile-cover { height: 112px; flex-shrink: 0; background: linear-gradient(135deg,#5b45e8,#ec4899,#fbbf24); background-size: 200% 200%; animation: flow 7s ease infinite; }
+  .profile-avatar-wrap { position: relative; width: 98px; height: 98px; margin: -49px auto 0; flex-shrink: 0; }
+  .avatar-edit-badge { position: absolute; right: -4px; bottom: -2px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; padding: 5px 9px; border-radius: 999px; border: 2px solid var(--bg); cursor: pointer; }
+  .profile-body { padding: 14px 14px 36px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .profile-card { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .field label { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-dim); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .7px; font-weight: 700; }
+  .field-inline { display: flex; gap: 6px; align-items: center; }
+  .field input, .field textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px; color: var(--text); font-size: 14px; outline: none; font-family: inherit; }
+  .inline-toggle { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 11px; padding: 10px 12px; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .chip { padding: 8px 6px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text-dim); font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; }
+  .chip.active { background: var(--accent-2); border-color: var(--accent); color: #fff; }
+  .btn { width: 100%; padding: 12px 14px; border: none; border-radius: 13px; background: linear-gradient(135deg,var(--accent-2),var(--accent)); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .btn.ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+  .btn.danger { background: rgba(244,63,94,.16); border: 1px solid rgba(244,63,94,.45); color: #fda4af; }
+  .btn.warn { background: rgba(251,191,36,.16); border: 1px solid rgba(251,191,36,.45); color: var(--gold); }
+
+  .manager-wrap, .settings { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 14px 48px; display: flex; flex-direction: column; gap: 12px; }
+  .section-title { font-size: 11px; color: var(--text-mute); text-transform: uppercase; letter-spacing: .8px; font-weight: 700; }
+  .manager-card, .settings-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; flex-shrink: 0; }
+  .manager-card { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .manager-btns { display: flex; gap: 8px; }
+  .manager-btns .btn { flex: 1; }
+  .pun-list, .acc-list { display: flex; flex-direction: column; gap: 8px; }
+  .pun-item, .acc-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; font-size: 12px; }
+  .acc-item.active { border-color: var(--accent); }
+  .pun-rm { border: none; border-radius: 8px; padding: 5px 9px; background: var(--surface-2); color: var(--text-dim); cursor: pointer; font-weight: 700; }
+
+  .setting-row { display: flex; align-items: center; justify-content: space-between; padding: 13px 15px; gap: 12px; border-bottom: 1px solid var(--border); }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-row .label { font-size: 14px; font-weight: 600; }
+  .setting-row .sub { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: #2d3042; border-radius: 26px; cursor: pointer; transition: .2s; }
+  .slider::before { content: ''; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider::before { transform: translateX(20px); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+  /* Нижняя полоска: 5 вкладок без слипания и обрезки */
+  .bottom-nav { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--nav-h) + var(--safe-bottom)); padding: 0 4px var(--safe-bottom); background: rgba(20,21,31,.97); backdrop-filter: blur(16px); border-top: 1px solid var(--border); display: flex; align-items: stretch; z-index: 60; }
+  body.light .bottom-nav { background: rgba(255,255,255,.97); }
+  .nav-item { flex: 1 1 0; min-width: 0; padding: 0 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; color: var(--text-mute); font-size: 9.5px; letter-spacing: -0.2px; font-weight: 600; position: relative; text-align: center; }
+  .nav-item span { display: block; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav-item.hidden { display: none; }
+  .nav-item svg { width: 20px; height: 20px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-item.active { color: var(--accent); }
+  .nav-item.active::before { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 24px; max-width: 70%; height: 3px; background: var(--accent); border-radius: 0 0 3px 3px; }
+
+  #chatScreen { position: fixed; inset: 0; z-index: 300; background: var(--bg); display: flex; flex-direction: column; transform: translateX(100%); transition: transform .22s ease; }
+  #chatScreen.open { transform: translateX(0); }
+  .back-btn { width: 36px; height: 36px; border: none; background: transparent; color: var(--text-dim); font-size: 24px; cursor: pointer; }
+  .chat-head-info { flex: 1; min-width: 0; cursor: pointer; }
+  .messages { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px; display: flex; flex-direction: column; gap: 9px; }
+  .note { max-width: 82%; align-self: flex-end; background: linear-gradient(135deg,var(--accent-2),var(--accent)); color: #fff; padding: 10px 14px 8px; border-radius: var(--bubble-radius) var(--bubble-radius) 6px var(--bubble-radius); }
+  .note img, .note video { max-width: 240px; width: 100%; border-radius: 12px; display: block; margin-bottom: 6px; }
+  .note-time { font-size: 10px; opacity: .72; margin-top: 4px; text-align: right; }
+
+  .input-bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; padding-bottom: max(8px, var(--safe-bottom)); background: var(--surface); border-top: 1px solid var(--border); }
+  .input-pill { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 24px; padding: 0 6px 0 12px; }
+  .pill-input { flex: 1; min-width: 0; width: 100%; background: transparent; border: none; outline: none; color: var(--text); font-size: 15px; padding: 10px 0; font-family: inherit; }
+  .pill-send { width: 34px; height: 34px; border: none; border-radius: 50%; background: linear-gradient(135deg,var(--accent-2),var(--accent)); color: #fff; cursor: pointer; flex-shrink: 0; }
+
+  #storyViewer { position: fixed; inset: 0; z-index: 6500; background: #050508; display: none; flex-direction: column; }
+  #storyViewer.open { display: flex; }
+  .story-bars { display: flex; gap: 4px; padding: calc(10px + var(--safe-top)) 12px 8px; }
+  .story-bar { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,255,255,.25); overflow: hidden; }
+  .story-bar > i { display: block; height: 100%; width: 0%; background: #fff; }
+  .story-head { display: flex; align-items: center; gap: 10px; padding: 4px 14px 10px; color: #fff; }
+  .story-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 10px; }
+  .story-stage img, .story-stage video { max-width: 100%; max-height: 100%; border-radius: 16px; object-fit: contain; }
+  .story-caption { padding: 12px 18px calc(18px + var(--safe-bottom)); color: #fff; text-align: center; font-size: 15px; background: linear-gradient(to top, rgba(0,0,0,.7), transparent); }
+
+  .modal-backdrop { position: fixed; inset: 0; z-index: 5600; background: rgba(0,0,0,.76); backdrop-filter: blur(10px); display: none; align-items: center; justify-content: center; padding: 14px; }
+  .modal-backdrop.open { display: flex; }
+  .modal-card { width: 100%; max-width: 420px; max-height: calc(100dvh - 28px); overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .modal-close { width: 32px; height: 32px; border: none; border-radius: 50%; background: var(--surface-2); color: var(--text-dim); cursor: pointer; }
+  .user-modal-banner { height: 84px; margin: -18px -18px 0; background: linear-gradient(135deg,#5b45e8,#ec4899,#fbbf24); background-size: 200% 200%; animation: flow 7s ease infinite; }
+  .user-modal-av-wrap { margin: -42px auto 0; }
+  .user-modal-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; text-align: center; }
+  .stat-box .k { font-size: 11px; color: var(--text-mute); text-transform: uppercase; font-weight: 700; }
+  .stat-box .v { font-size: 15px; font-weight: 800; margin-top: 2px; }
+
+  .toast-container { position: fixed; top: calc(var(--safe-top) + 68px); left: 50%; transform: translateX(-50%); z-index: 6200; width: calc(100% - 28px); max-width: 380px; pointer-events: none; display: flex; flex-direction: column; gap: 6px; }
+  .toast { padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+  .toast.success { border-color: rgba(52,211,153,.55); }
+  .toast.error { border-color: rgba(244,63,94,.55); }
+  .vb-wrap { display: inline-flex; width: 16px; height: 16px; flex-shrink: 0; }
+</style>
+</head>
+<body class="math-bg">
+<div class="toast-container" id="toastContainer"></div>
+<svg style="display:none">
+  <symbol id="ico-bookmark" viewBox="0 0 24 24">
+    <path d="M6 3h12a1.5 1.5 0 0 1 1.5 1.5v16.2a.5.5 0 0 1-.8.4L12 16.5l-6.7 4.6a.5.5 0 0 1-.8-.4V4.5A1.5 1.5 0 0 1 6 3z"/>
+  </symbol>
+  <symbol id="ico-tt-heart" viewBox="0 0 24 24">
+    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+  </symbol>
+  <symbol id="ico-tt-comment" viewBox="0 0 24 24">
+    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+  </symbol>
+  <symbol id="verified-badge" viewBox="0 0 48 48">
+    <path fill="#e11d48" d="M24 2 C26 2 27 4.2 28.9 4.8 C30.8 5.4 32.4 4.2 34 5.1 C35.6 6 35.6 8.2 36.9 9.3 C38.2 10.4 40.4 10.3 41.2 11.9 C42 13.5 40.9 15.2 41.5 17.1 C42.1 19 44.2 20 44.2 22 C44.2 24 42.1 25 41.5 26.9 C40.9 28.8 42 30.5 41.2 32.1 C40.4 33.7 38.2 33.6 36.9 34.7 C35.6 35.8 35.6 38 34 38.9 C32.4 39.8 30.8 38.6 28.9 39.2 C27 39.8 26 42 24 42 C22 42 21 39.8 19.1 39.2 C17.2 38.6 15.6 39.8 14 38.9 C12.4 38 12.4 35.8 11.1 34.7 C9.8 33.6 7.6 33.7 6.8 32.1 C6 30.5 7.1 28.8 6.5 26.9 C5.9 25 3.8 24 3.8 22 C3.8 20 5.9 19 6.5 17.1 C7.1 15.2 6 13.5 6.8 11.9 C7.6 10.3 9.8 10.4 11.1 9.3 C12.4 8.2 12.4 6 14 5.1 C15.6 4.2 17.2 5.4 19.1 4.8 C21 4.2 22 2 24 2 Z"/>
+    <path fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="M15.5 22.5 L21.5 28.5 L32.5 16.5"/>
+  </symbol>
+</svg>
+
+<div class="app">
+  <section id="main">
+    <div class="topbar">
+      <div class="brand-wrap">
+        <span class="brand-mark" aria-hidden="true">fG</span>
+        <span class="title flow-text" id="mainTitle">fakelGram</span>
+      </div>
+      <button class="coin-balance" id="coinBalanceTop" type="button"><span class="furicoin">F</span><span id="coinTopNum">0</span></button>
+    </div>
+
+    <div class="tab-content active" id="tabChats">
+      <div class="chats-wrap" id="chatsWrap">
+        <div class="swipe-hint" id="storiesSwipeHint">Смахните вниз — открыть истории · вверх — скрыть</div>
+        <div class="stories-drawer" id="storiesDrawer">
+          <div class="stories-drawer-head">
+            <span class="stories-drawer-title">Истории (свайп вверх — скрыть)</span>
+            <button class="modal-close" id="closeStoriesDrawerBtn" type="button">✕</button>
+          </div>
+          <div class="stories-bar" id="storiesBar"></div>
+        </div>
+
+        <div class="search-box">
+          <input class="search-input" id="userSearchInput" type="text" placeholder="Поиск по @юзернейму" autocomplete="off">
+          <button class="search-clear" id="userSearchClear" type="button">✕</button>
+        </div>
+
+        <div id="searchResultsWrap" style="display:none;flex-direction:column;gap:8px">
+          <div class="list-label"><span>Результаты поиска</span><span id="searchCount">0</span></div>
+          <div id="searchResultsList" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+
+        <div class="list-label"><span>Чаты</span></div>
+        <div class="chat-item" id="favItem">
+          <div class="avatar avatar-md fav-av"><svg><use href="#ico-bookmark"/></svg></div>
+          <div class="chat-item-info">
+            <div class="chat-item-title">Избранное</div>
+            <div class="chat-item-preview" id="favPreview">Личные заметки</div>
+          </div>
+        </div>
+        <div id="dmChatsList" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tabTikTok"></div>
+
+    <div class="tab-content" id="tabProfile">
+      <div class="profile">
+        <div class="profile-cover"></div>
+        <div class="profile-avatar-wrap">
+          <div id="profileAvatar"></div>
+          <button class="avatar-edit-badge" id="avatarEditBtn" type="button">Фото</button>
+        </div>
+        <div class="profile-body">
+          <div style="text-align:center">
+            <div style="display:flex;align-items:center;justify-content:center;gap:6px">
+              <strong id="profileName" style="font-size:22px">fakelGram</strong>
+              <span class="vb-wrap" id="profileVerified"><svg viewBox="0 0 48 48"><use href="#verified-badge"/></svg></span>
+            </div>
+            <div id="profileTag" style="color:var(--text-dim);font-size:13px">@furigram</div>
+          </div>
+          <div class="profile-card">
+            <div class="field"><label><span>Имя</span></label><input type="text" id="nameInput"></div>
+            <div class="field"><label><span>Юзернейм</span></label><input type="text" id="nickInput"></div>
+            <div class="field">
+              <label><span>Личный ключ аккаунта (видно только вам)</span></label>
+              <div class="field-inline">
+                <input type="password" id="keyCodeInput" placeholder="Например: 5_12">
+                <button class="inline-toggle" id="toggleKeyBtn" type="button">Показать</button>
+              </div>
+            </div>
+            <div class="field"><label><span>О себе</span></label><textarea id="bioInput" rows="2"></textarea></div>
+            <button class="btn" id="saveProfileBtn" type="button">Сохранить профиль</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tabManager">
+      <div class="manager-wrap">
+        <div class="section-title">Галочки и санкции (только @furigram)</div>
+        <div class="manager-card">
+          <div class="field"><label><span>Юзернейм</span></label><input type="text" id="modNick" placeholder="@username"></div>
+          <div class="field">
+            <label><span>Срок</span></label>
+            <div class="chips" id="modTermChips">
+              <button class="chip" type="button" data-days="0">Навсегда</button>
+              <button class="chip" type="button" data-days="1">1 день</button>
+              <button class="chip active" type="button" data-days="7">7 дней</button>
+              <button class="chip" type="button" data-days="30">30 дней</button>
+            </div>
+          </div>
+          <div class="field"><label><span>Причина</span></label><input type="text" id="modReason" placeholder="Причина"></div>
+          <div class="manager-btns">
+            <button class="btn" id="grantVerifyBtn" type="button">Галочка</button>
+            <button class="btn warn" id="muteUserBtn" type="button">Мут</button>
+            <button class="btn danger" id="banUserBtn" type="button">Бан</button>
+          </div>
+        </div>
+
+        <div class="section-title">Выдача FuriCoins (лимит 9999+)</div>
+        <div class="manager-card">
+          <div class="row-2">
+            <div class="field"><label><span>Юзернейм</span></label><input type="text" id="coinNick" placeholder="@username"></div>
+            <div class="field"><label><span>Сумма</span></label><input type="number" id="coinAmt" min="1" max="9999" value="100"></div>
+          </div>
+          <div class="manager-btns">
+            <button class="btn" id="grantCoinBtn" type="button">Выдать</button>
+            <button class="btn ghost" id="takeCoinBtn" type="button">Списать</button>
+          </div>
+        </div>
+
+        <div class="section-title">Активные сроки</div>
+        <div class="pun-list" id="modList"></div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tabSettings">
+      <div class="settings">
+        <div class="section-title">Аккаунты (ровно 2 слота)</div>
+        <div class="settings-card" style="padding:12px;display:flex;flex-direction:column;gap:10px">
+          <div class="acc-list" id="accountsList"></div>
+          <button class="btn" id="openCreateAccountBtn" type="button">Создать аккаунт</button>
+          <button class="btn ghost" id="openSwitchAccountBtn" type="button">Войти по ключ-коду</button>
+        </div>
+
+        <div class="section-title">Интерфейс</div>
+        <div class="settings-card">
+          <div class="setting-row"><div><div class="label">Тёмная тема</div><div class="sub">Фон и поверхности</div></div><label class="switch"><input type="checkbox" id="setDark" checked><span class="slider"></span></label></div>
+          <div class="setting-row"><div><div class="label">Фон: математика</div><div class="sub">Сетка в стиле тетради</div></div><label class="switch"><input type="checkbox" id="setMathBg" checked><span class="slider"></span></label></div>
+          <div class="setting-row"><div><div class="label">Компактный режим</div><div class="sub">Меньше отступов в списках</div></div><label class="switch"><input type="checkbox" id="setCompact"><span class="slider"></span></label></div>
+          <div class="setting-row"><div><div class="label">Анимации</div><div class="sub">Градиенты и переходы</div></div><label class="switch"><input type="checkbox" id="setAnim" checked><span class="slider"></span></label></div>
+          <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:6px">
+            <div style="display:flex;justify-content:space-between"><span class="label">Размер шрифта</span><span id="fontVal" style="color:var(--accent);font-weight:700">15px</span></div>
+            <input type="range" id="fontSize" min="12" max="20" value="15">
+          </div>
+          <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:6px">
+            <div style="display:flex;justify-content:space-between"><span class="label">Скругление пузырей</span><span id="radiusVal" style="color:var(--accent);font-weight:700">18px</span></div>
+            <input type="range" id="bubbleRadius" min="8" max="26" value="18">
+          </div>
+        </div>
+
+        <div class="section-title">Сохранение и бэкап</div>
+        <div class="settings-card" style="padding:12px;display:flex;flex-direction:column;gap:8px">
+          <div id="saveStatusHint" style="font-size:12px;color:var(--text-dim)">Сохранение: проверяется...</div>
+          <button class="btn ghost" id="exportBackupBtn" type="button">Экспортировать JSON</button>
+          <button class="btn ghost" id="importBackupBtn" type="button">Импортировать JSON</button>
+          <input type="file" id="importBackupFile" accept="application/json" style="display:none">
+        </div>
+      </div>
+    </div>
+
+    <nav class="bottom-nav">
+      <div class="nav-item active" data-tab="tabChats">
+        <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        <span>Чаты</span>
+      </div>
+      <div class="nav-item" data-tab="tabTikTok">
+        <svg viewBox="0 0 24 24"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>
+        <span>ТикТок</span>
+      </div>
+      <div class="nav-item" data-tab="tabProfile">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Профиль</span>
+      </div>
+      <div class="nav-item" data-tab="tabManager" id="navAdmin">
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+        <span>Админ</span>
+      </div>
+      <div class="nav-item" data-tab="tabSettings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Настройки</span>
+      </div>
+    </nav>
+  </section>
+
+  <section id="tiktokOverlay">
+    <div class="tt-top-bar">
+      <button class="tt-brand-pill" id="ttTopProfilePill" type="button">
+        <img id="ttTopAvatar" src="" alt="fakelGram">
+        <span>fakelGram</span>
+        <span class="vb-wrap"><svg viewBox="0 0 48 48"><use href="#verified-badge"/></svg></span>
+      </button>
+      <div class="tt-top-actions">
+        <button class="tt-icon-btn upload-glow" id="ttOpenAddTop" type="button" title="Опубликовать видео">+</button>
+      </div>
+    </div>
+
+    <div class="tt-stage" id="ttStage">
+      <div class="tt-empty" id="ttEmptyState">
+        <div class="tt-empty-card">
+          <div class="tt-empty-icon">+</div>
+          <div class="tt-empty-title">Опубликовать видео</div>
+          <div class="tt-empty-sub">Здесь пока нет роликов. Загрузите видео с устройства или вставьте ссылку.</div>
+          <button class="tt-publish-cta" id="ttEmptyPublishBtn" type="button">Опубликовать видео</button>
+        </div>
+      </div>
+
+      <div class="tt-slide" id="ttPrevSlide" style="transform:translateY(-100%)"></div>
+      <div class="tt-slide" id="ttCurrSlide" style="transform:translateY(0%)"></div>
+      <div class="tt-slide" id="ttNextSlide" style="transform:translateY(100%)"></div>
+    </div>
+
+    <div class="tt-burst-heart" id="ttBurstHeart"><svg viewBox="0 0 24 24"><use href="#ico-tt-heart"/></svg></div>
+    <button class="tt-pause-pill" id="ttPausePill" type="button">▶ Продолжить</button>
+
+    <div class="tt-side-dock" id="ttSideDock">
+      <button class="tt-av-btn" id="ttAuthorAvBtn" type="button" title="Открыть профиль fakelGram">
+        <img id="ttAuthorAvImg" src="" alt="fakelGram">
+      </button>
+      <div class="tt-dock-wrap">
+        <button class="tt-dock-btn" id="ttLikeBtn" type="button" aria-label="Лайк">
+          <svg viewBox="0 0 24 24"><use href="#ico-tt-heart"/></svg>
+        </button>
+        <span class="tt-dock-count" id="ttLikeCount">0</span>
+      </div>
+      <div class="tt-dock-wrap">
+        <button class="tt-dock-btn" id="ttCommentBtn" type="button" aria-label="Комментарии">
+          <svg viewBox="0 0 24 24"><use href="#ico-tt-comment"/></svg>
+        </button>
+        <span class="tt-dock-count" id="ttCommentCount">0</span>
+      </div>
+      <div class="tt-counter" id="ttCounter">0/0</div>
+    </div>
+
+    <div class="tt-bottom-meta" id="ttBottomMeta">
+      <div class="tt-author-line" id="ttAuthorLine">fakelGram <span class="vb-wrap"><svg viewBox="0 0 48 48"><use href="#verified-badge"/></svg></span> <small>· сейчас</small></div>
+      <div class="tt-desc" id="ttDesc"></div>
+      <div class="tt-sound" id="ttSoundText">♫ original sound - fakelgram</div>
+    </div>
+
+    <div class="tt-progress-wrap" id="ttProgressWrap"><div class="tt-progress-bar" id="ttProgressBar"></div></div>
+  </section>
+
+  <!-- Comments Sheet -->
+  <div class="tt-comments-backdrop" id="ttCommentsBackdrop">
+    <div class="tt-comments-sheet" id="ttCommentsSheet">
+      <div class="tt-sheet-handle-wrap" id="ttSheetHandle"><div class="tt-sheet-handle"></div></div>
+      <div class="tt-comments-head">
+        <div class="tt-comments-title" id="ttCommentsTitle">Комментарии (0)</div>
+        <button class="modal-close" id="ttCommentsClose" type="button">✕</button>
+      </div>
+      <div class="tt-quick-emojis" id="ttQuickEmojis">
+        <button class="tt-emoji-chip" type="button" data-emoji="❤️">❤️</button>
+        <button class="tt-emoji-chip" type="button" data-emoji="🔥">🔥</button>
+        <button class="tt-emoji-chip" type="button" data-emoji="😂">😂</button>
+        <button class="tt-emoji-chip" type="button" data-emoji="👏">👏</button>
+        <button class="tt-emoji-chip" type="button" data-emoji="😍">😍</button>
+        <button class="tt-emoji-chip" type="button" data-emoji="🤔">🤔</button>
+      </div>
+      <div class="tt-comments-list" id="ttCommentsList"></div>
+      <div class="tt-reply-banner" id="ttReplyBanner">
+        <div>Ответ для <strong id="ttReplyTarget">@nick</strong></div>
+        <button class="tt-reply-cancel" id="ttReplyCancel" type="button">Отмена</button>
+      </div>
+      <div class="tt-comment-form">
+        <input class="tt-comment-input" id="ttCommentInput" type="text" maxlength="280" placeholder="Написать комментарий..." autocomplete="off">
+        <span class="tt-comment-meta-right" id="ttCommentCounter">0/280</span>
+        <button class="tt-comment-send" id="ttCommentSend" type="button">Отправить</button>
+      </div>
+    </div>
+  </div>
+
+  <section id="chatScreen">
+    <div class="topbar">
+      <button class="back-btn" id="backBtn" type="button">‹</button>
+      <div id="chatAvatar"></div>
+      <div class="chat-head-info" id="chatHeadInfo">
+        <div id="chatTitle" style="font-weight:700;font-size:16px">Избранное</div>
+        <div id="chatSub" style="font-size:12px;color:var(--text-dim)">0 заметок</div>
+      </div>
+      <button class="topbar-btn" id="chatMediaBtn" type="button">📎</button>
+    </div>
+    <div class="messages" id="messages"></div>
+    <div class="input-bar">
+      <div class="input-pill">
+        <input class="pill-input" id="input" placeholder="Сообщение" autocomplete="off">
+        <button class="pill-send" id="send" type="button">➤</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="storyViewer">
+    <div class="story-bars" id="storyBars"></div>
+    <div class="story-head">
+      <div id="storyAuthorAv"></div>
+      <div style="flex:1;min-width:0">
+        <div id="storyAuthor" style="font-weight:700;font-size:15px"></div>
+        <div id="storyTime" style="font-size:12px;opacity:.7"></div>
+      </div>
+      <button class="topbar-btn" id="storyDeleteBtn" type="button" title="Удалить">🗑</button>
+      <button class="topbar-btn" id="storyCloseBtn" type="button">✕</button>
+    </div>
+    <div class="story-stage" id="storyStage"></div>
+    <div class="story-caption" id="storyCaption"></div>
+  </section>
+
+  <div class="modal-backdrop" id="tiktokModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">Опубликовать видео · fakelGram</div>
+        <button class="modal-close" id="tiktokModalClose" type="button">✕</button>
+      </div>
+      <label class="tt-dropzone" id="ttDropzone" for="ttFileInput">
+        <strong id="ttDropTitle">Нажмите, чтобы выбрать видео</strong>
+        <span id="ttDropSub">MP4, WebM, MOV · сохранится в IndexedDB</span>
+      </label>
+      <input type="file" id="ttFileInput" accept="video/*" style="display:none">
+      <video id="ttDraftPreview" controls muted playsinline style="display:none;width:100%;max-height:190px;border-radius:14px;background:#000;object-fit:contain"></video>
+      <div class="field"><label><span>Подпись</span></label><input type="text" id="ttTitleInput" placeholder="Что на видео?"></div>
+      <div class="tt-tags" id="ttQuickTags">
+        <button class="tt-tag-chip" type="button" data-tag="#мемы">#мемы</button>
+        <button class="tt-tag-chip" type="button" data-tag="#рек">#рек</button>
+        <button class="tt-tag-chip" type="button" data-tag="#жиза">#жиза</button>
+        <button class="tt-tag-chip" type="button" data-tag="#код">#код</button>
+      </div>
+      <div class="field"><label><span>Ссылка (необязательно)</span></label><input type="text" id="ttUrlInput" placeholder="https://...mp4 или tiktok.com/video/ID"></div>
+      <button class="btn" id="ttSaveBtn" type="button">Опубликовать видео</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="storyModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">Новая история</div>
+        <button class="modal-close" id="storyModalClose" type="button">✕</button>
+      </div>
+      <div class="field"><label><span>Фото или видео (до 24ч)</span></label><input type="file" id="storyFile" accept="image/*,video/*"></div>
+      <div id="storyPreviewBox" style="border-radius:14px;overflow:hidden;background:var(--bg);border:1px solid var(--border);min-height:130px;display:flex;align-items:center;justify-content:center;color:var(--text-mute);font-size:13px">Выберите файл</div>
+      <div class="field"><label><span>Подпись</span></label><input type="text" id="storyCaptionInput" placeholder="Что нового?"></div>
+      <button class="btn" id="publishStoryBtn" type="button">Опубликовать</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title" id="authModalTitle">Регистрация</div>
+        <button class="modal-close" id="authModalClose" type="button">✕</button>
+      </div>
+      <div class="field" id="authNameField"><label><span>Имя</span></label><input type="text" id="authNameInput" placeholder="Ваше имя"></div>
+      <div class="field"><label><span>Юзернейм</span></label><input type="text" id="authNickInput" placeholder="@username"></div>
+      <div class="field"><label><span>Ключ-код</span></label><input type="password" id="authKeyInput" placeholder="Например: 5_12"></div>
+      <div class="field" id="authBioField"><label><span>О себе</span></label><input type="text" id="authBioInput" placeholder="Коротко о себе"></div>
+      <button class="btn" id="authSubmitBtn" type="button">Подтвердить</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="userProfileModal">
+    <div class="modal-card">
+      <div class="user-modal-banner"></div>
+      <div class="user-modal-av-wrap" id="userModalAvatar"></div>
+      <div style="text-align:center">
+        <div style="display:flex;align-items:center;justify-content:center;gap:6px">
+          <strong id="userModalName" style="font-size:20px"></strong>
+          <span id="userModalBadge"></span>
+        </div>
+        <div id="userModalNick" style="font-size:13px;color:#9b87ff;font-weight:600"></div>
+        <div id="userModalBio" style="font-size:13px;color:var(--text-dim);margin-top:6px"></div>
+      </div>
+      <div class="user-modal-stats">
+        <div class="stat-box"><div class="k">Баланс</div><div class="v" id="userModalCoins">0</div></div>
+        <div class="stat-box"><div class="k">Статус</div><div class="v" id="userModalStatus">Аккаунт</div></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" id="userModalOpenTabBtn" type="button">Открыть профиль</button>
+        <button class="btn ghost" id="userModalChatBtn" type="button">Написать</button>
+      </div>
+      <button class="btn ghost" id="userModalModBtn" type="button">В админку</button>
+      <button class="btn ghost" id="userModalClose" type="button">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const DEV_NICK = '@furigram';
+  const DEV_KEY = '5_12';
+  const MAX_ACCOUNTS = 2;
+  const COIN_CAP = 9999;
+  const STORAGE_KEY = 'fg27_state_v1';
+
+  const makeDefaultAvatar = () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7c5cff"/><stop offset="55%" stop-color="#ec4899"/><stop offset="100%" stop-color="#fbbf24"/></linearGradient></defs><rect width="160" height="160" rx="80" fill="url(#g)"/><text x="80" y="106" text-anchor="middle" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-size="64" font-weight="900" fill="#ffffff">fG</text></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  };
+  const FALLBACK_AVATAR = makeDefaultAvatar();
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const normNick = v => { let s = (v || '').trim().replace(/\s+/g, ''); if (!s) return ''; if (!s.startsWith('@')) s = '@' + s; return s.toLowerCase(); };
+  const fmtCoins = n => { const v = Math.max(0, Math.round(Number(n) || 0)); return v > COIN_CAP ? '9999+' : String(v); };
+  const fmtLikes = n => { const v = Math.max(0, Math.round(Number(n) || 0)); if (v >= 1e6) return (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'M'; if (v >= 1e3) return (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'K'; return String(v); };
+  const fmtTime = ts => { const d = new Date(ts || Date.now()); return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+  const toast = (msg, type = '') => { const el = document.createElement('div'); el.className = 'toast ' + type; el.textContent = msg; $('toastContainer').appendChild(el); setTimeout(() => el.remove(), 2500); };
+
+  const makeAcc = (name, nick, keyCode, bio, color, coins = 100) => ({
+    profile: { name, nick, bio, avatar: nick === DEV_NICK ? FALLBACK_AVATAR : null, color, online: true },
+    keyCode,
+    coins: Math.min(COIN_CAP, Math.max(0, coins)),
+    notes: [],
+    dms: {},
+    seenStories: []
+  });
+
+  const defaultState = () => ({
+    currentNick: DEV_NICK,
+    accounts: {
+      [DEV_NICK]: makeAcc('fakelGram', DEV_NICK, DEV_KEY, 'Владелец fakelGram', '#7c5cff', 250)
+    },
+    terms: { [DEV_NICK]: { verifiedUntil: 0, mutedUntil: null, bannedUntil: null, reason: '' } },
+    settings: { dark: true, mathBg: true, compact: false, anim: true, font: 15, bubbleRadius: 18 },
+    tiktok: [],
+    tiktokLikesByVideo: {},
+    tiktokComments: {},
+    tiktokPinnedComment: {}
+  });
+
+  const memStore = { stories: [], avatars: {}, videos: {} };
+  const IDB = (() => {
+    let dbPromise = null;
+    const open = () => {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise(res => {
+        try {
+          const req = indexedDB.open('furigram_v27', 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains('store')) db.createObjectStore('store', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('stories')) db.createObjectStore('stories', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('avatars')) db.createObjectStore('avatars', { keyPath: 'nick' });
+            if (!db.objectStoreNames.contains('videos')) db.createObjectStore('videos', { keyPath: 'id' });
+          };
+          req.onsuccess = () => res(req.result);
+          req.onerror = () => res(null);
+        } catch { res(null); }
+      });
+      return dbPromise;
+    };
+    return {
+      async save(payload) {
+        const raw = JSON.stringify(payload);
+        try { localStorage.setItem(STORAGE_KEY, raw); } catch {}
+        try { window.name = 'FG27:' + raw.slice(0, 1800000); } catch {}
+        const db = await open(); if (!db) return;
+        return new Promise(res => { const tx = db.transaction('store', 'readwrite'); tx.objectStore('store').put({ id: 'state', raw }); tx.oncomplete = () => res(); tx.onerror = () => res(); });
+      },
+      async load() {
+        let raw = null;
+        try { raw = localStorage.getItem(STORAGE_KEY); } catch {}
+        const db = await open();
+        if (db) {
+          const idbRaw = await new Promise(res => { const tx = db.transaction('store', 'readonly'); const req = tx.objectStore('store').get('state'); req.onsuccess = () => res(req.result?.raw || null); req.onerror = () => res(null); });
+          if (idbRaw && (!raw || idbRaw.length >= raw.length)) raw = idbRaw;
+        }
+        if (!raw && typeof window.name === 'string' && window.name.startsWith('FG27:')) raw = window.name.slice(5);
+        if (!raw) return null;
+        try { return JSON.parse(raw); } catch { return null; }
+      },
+      async putVideo(id, blob) {
+        memStore.videos[id] = blob;
+        const db = await open(); if (!db) return;
+        return new Promise(res => { const tx = db.transaction('videos', 'readwrite'); tx.objectStore('videos').put({ id, blob }); tx.oncomplete = () => res(); tx.onerror = () => res(); });
+      },
+      async getVideoUrl(id) {
+        if (memStore.videos[id]) return URL.createObjectURL(memStore.videos[id]);
+        const db = await open(); if (!db) return null;
+        return new Promise(res => { const tx = db.transaction('videos', 'readonly'); const req = tx.objectStore('videos').get(id); req.onsuccess = () => res(req.result?.blob ? URL.createObjectURL(req.result.blob) : null); req.onerror = () => res(null); });
+      },
+      async putAvatar(nick, dataUrl) {
+        const k = normNick(nick); memStore.avatars[k] = dataUrl;
+        const db = await open(); if (!db) return;
+        return new Promise(res => { const tx = db.transaction('avatars', 'readwrite'); tx.objectStore('avatars').put({ nick: k, dataUrl }); tx.oncomplete = () => res(); tx.onerror = () => res(); });
+      },
+      async getAvatar(nick) {
+        const k = normNick(nick);
+        const db = await open(); if (!db) return memStore.avatars[k] || null;
+        return new Promise(res => { const tx = db.transaction('avatars', 'readonly'); const req = tx.objectStore('avatars').get(k); req.onsuccess = () => res(req.result?.dataUrl || memStore.avatars[k] || null); req.onerror = () => res(memStore.avatars[k] || null); });
+      },
+      async putStory(item) {
+        const db = await open(); if (!db) { memStore.stories.push(item); return; }
+        return new Promise(res => { const tx = db.transaction('stories', 'readwrite'); tx.objectStore('stories').put(item); tx.oncomplete = () => res(); tx.onerror = () => { memStore.stories.push(item); res(); }; });
+      },
+      async allStories() {
+        const db = await open(); if (!db) return [...memStore.stories];
+        return new Promise(res => { const tx = db.transaction('stories', 'readonly'); const req = tx.objectStore('stories').getAll(); req.onsuccess = () => res([...(req.result || []), ...memStore.stories]); req.onerror = () => res([...memStore.stories]); });
+      },
+      async delStory(id) {
+        memStore.stories = memStore.stories.filter(x => x.id !== id);
+        const db = await open(); if (!db) return;
+        return new Promise(res => { const tx = db.transaction('stories', 'readwrite'); tx.objectStore('stories').delete(id); tx.oncomplete = () => res(); tx.onerror = () => res(); });
+      }
+    };
+  })();
+
+  let state = defaultState();
+  let activeChat = { type: 'fav', nick: null };
+  let inspectedNick = null, authMode = 'register', modDays = 7;
+  let stories = [], viewer = { list: [], idx: 0, timer: null }, draftStory = null;
+  let ttIdx = 0, ttMuted = false, draftTtFile = null, draftPreviewUrl = '', activeBlobUrls = [], renderSeq = 0, lastTapTime = 0;
+  let replyTarget = null;
+
+  function stopAllAudioVideos() {
+    document.querySelectorAll('video').forEach(v => {
+      try { v.pause(); } catch {}
+      if (v.id === 'ttDraftPreview') v.muted = true;
+    });
+    $('ttPausePill').classList.remove('show');
+  }
+
+  function sanitizeAccounts() {
+    const entries = Object.entries(state.accounts || {});
+    if (!entries.length) { state.accounts = { [DEV_NICK]: makeAcc('fakelGram', DEV_NICK, DEV_KEY, 'Владелец fakelGram', '#7c5cff', 250) }; state.currentNick = DEV_NICK; return; }
+    const kept = {};
+    for (const [k, v] of entries.slice(0, MAX_ACCOUNTS)) {
+      const nk = normNick(k);
+      kept[nk] = { ...makeAcc(nk, nk, '', '', '#7c5cff', 100), ...v, profile: { ...v.profile, nick: nk } };
+      kept[nk].coins = Math.min(COIN_CAP, Math.max(0, Number(kept[nk].coins) || 0));
+      kept[nk].seenStories = Array.isArray(kept[nk].seenStories) ? kept[nk].seenStories : [];
+    }
+    if (!kept[DEV_NICK]) {
+      const firstKey = Object.keys(kept)[0];
+      kept[DEV_NICK] = { ...kept[firstKey], keyCode: DEV_KEY, profile: { ...kept[firstKey].profile, nick: DEV_NICK, name: 'fakelGram' } };
+      delete kept[firstKey];
+    }
+    kept[DEV_NICK].keyCode = kept[DEV_NICK].keyCode || DEV_KEY;
+    kept[DEV_NICK].profile.avatar = kept[DEV_NICK].profile.avatar || FALLBACK_AVATAR;
+    state.accounts = kept;
+    if (!state.accounts[state.currentNick]) state.currentNick = DEV_NICK;
+    state.terms = state.terms || {};
+    state.terms[DEV_NICK] = { ...(state.terms[DEV_NICK] || {}), verifiedUntil: 0 };
+    if (!Array.isArray(state.tiktok)) state.tiktok = [];
+    if (!state.tiktokLikesByVideo || typeof state.tiktokLikesByVideo !== 'object') state.tiktokLikesByVideo = {};
+    if (!state.tiktokComments || typeof state.tiktokComments !== 'object') state.tiktokComments = {};
+    if (!state.tiktokPinnedComment || typeof state.tiktokPinnedComment !== 'object') state.tiktokPinnedComment = {};
+  }
+
+  const meAcc = () => state.accounts[state.currentNick] || state.accounts[DEV_NICK];
+  const isOwner = () => normNick(state.currentNick) === DEV_NICK;
+  const isAdmin = isOwner;
+  const isMe = nick => normNick(nick) === normNick(state.currentNick);
+  const fmtUntil = ts => ts === 0 ? 'навсегда' : new Date(ts).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit' });
+  const isActiveTerm = ts => ts === 0 || ts > Date.now();
+  const getTerm = nick => { const k = normNick(nick); const t = state.terms[k] || { verifiedUntil: null, mutedUntil: null, bannedUntil: null, reason: '' }; if (k === DEV_NICK) return { ...t, verifiedUntil: 0 }; return t; };
+  const badgeHtml = nick => { const t = getTerm(nick); return (t.verifiedUntil !== null && isActiveTerm(t.verifiedUntil)) ? '<span class="vb-wrap"><svg viewBox="0 0 48 48"><use href="#verified-badge"/></svg></span>' : ''; };
+
+  function avatarHtml(u, sizeClass = 'avatar-sm') {
+    const bg = u.color || '#7c5cff';
+    const ch = (u.name || u.nick || '?').replace(/^@/, '')[0].toUpperCase();
+    const src = u.avatar || (normNick(u.nick) === DEV_NICK ? FALLBACK_AVATAR : '');
+    if (src) return `<div class="avatar ${sizeClass}" style="background:${esc(bg)}"><img src="${esc(src)}" alt="" onerror="this.remove();this.parentElement.textContent='${esc(ch)}'"></div>`;
+    return `<div class="avatar ${sizeClass}" style="background:${esc(bg)}">${esc(ch)}</div>`;
+  }
+
+  function compressMedia(file, max = 320) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, max / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width * scale));
+          c.height = Math.max(1, Math.round(img.height * scale));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', 0.84));
+        };
+        img.onerror = () => resolve(r.result);
+        img.src = r.result;
+      };
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+  }
+
+  async function persistAll() {
+    sanitizeAccounts();
+    for (const [k, acc] of Object.entries(state.accounts)) {
+      if (acc.profile.avatar) await IDB.putAvatar(k, acc.profile.avatar);
+    }
+    await IDB.save(state);
+    $('saveStatusHint').textContent = 'Сохранение: активно (IndexedDB + localStorage + видео)';
+  }
+
+  function applySettings() {
+    const s = state.settings;
+    document.body.classList.toggle('light', !s.dark);
+    document.body.classList.toggle('math-bg', !!s.mathBg);
+    document.body.classList.toggle('compact', !!s.compact);
+    document.body.classList.toggle('no-anim', !s.anim);
+    document.documentElement.style.setProperty('--font-size', s.font + 'px');
+    document.documentElement.style.setProperty('--bubble-radius', s.bubbleRadius + 'px');
+    $('setDark').checked = s.dark; $('setMathBg').checked = s.mathBg; $('setCompact').checked = s.compact; $('setAnim').checked = s.anim;
+    $('fontSize').value = s.font; $('fontVal').textContent = s.font + 'px';
+    $('bubbleRadius').value = s.bubbleRadius; $('radiusVal').textContent = s.bubbleRadius + 'px';
+  }
+
+  function syncAdminVisibility() {
+    const allowed = isAdmin();
+    $('navAdmin').classList.toggle('hidden', !allowed);
+    $('ttOpenAddTop').classList.toggle('hidden', !allowed);
+    if (!allowed && $('tabManager').classList.contains('active')) switchTab('tabChats');
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.tab === tabId));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.toggle('active', t.id === tabId));
+    const isTT = tabId === 'tabTikTok';
+    $('tiktokOverlay').classList.toggle('open', isTT);
+    if (!isTT) {
+      stopAllAudioVideos();
+      closeCommentsSheet();
+      $('mainTitle').textContent = { tabChats: 'fakelGram', tabProfile: 'Профиль', tabManager: 'Админ', tabSettings: 'Настройки' }[tabId] || 'fakelGram';
+    } else {
+      syncAdminVisibility();
+      renderTikTok();
+    }
+  }
+
+  function getTtList() { return state.tiktok.slice(); }
+  function getCurrentVideo() {
+    const list = getTtList();
+    if (!list.length) return null;
+    return list[((ttIdx % list.length) + list.length) % list.length];
+  }
+  function getVideoLikesList(item) {
+    if (!item) return [];
+    const arr = state.tiktokLikesByVideo[item.id];
+    return Array.isArray(arr) ? arr : [];
+  }
+  function getVideoComments(item) {
+    if (!item) return [];
+    const arr = state.tiktokComments[item.id];
+    return Array.isArray(arr) ? arr : [];
+  }
+  function countAllComments(list) {
+    return list.reduce((sum, c) => sum + 1 + (Array.isArray(c.replies) ? c.replies.length : 0), 0);
+  }
+
+  function syncDockCounts(item) {
+    if (!item) return;
+    const me = normNick(state.currentNick);
+    const likers = getVideoLikesList(item);
+    $('ttLikeBtn').classList.toggle('liked', likers.includes(me));
+    $('ttLikeCount').textContent = fmtLikes(likers.length);
+    const totalComments = countAllComments(getVideoComments(item));
+    $('ttCommentCount').textContent = fmtLikes(totalComments);
+  }
+
+  function triggerHeartBurst() {
+    const burst = $('ttBurstHeart');
+    burst.classList.remove('show');
+    void burst.offsetWidth;
+    burst.classList.add('show');
+  }
+
+  async function toggleLike(forceLike = false) {
+    const item = getCurrentVideo();
+    if (!item) return;
+    const me = normNick(state.currentNick);
+    const current = new Set(getVideoLikesList(item));
+    const wasLiked = current.has(me);
+    if (forceLike) current.add(me);
+    else if (wasLiked) current.delete(me);
+    else current.add(me);
+    state.tiktokLikesByVideo[item.id] = Array.from(current);
+    syncDockCounts(item);
+    if (!wasLiked || forceLike) triggerHeartBurst();
+    await persistAll();
+  }
+
+  function clearReplyTarget() {
+    replyTarget = null;
+    $('ttReplyBanner').classList.remove('show');
+    $('ttCommentInput').placeholder = 'Написать комментарий...';
+  }
+
+  function setReplyTarget(commentObj) {
+    replyTarget = { id: commentObj.id, nick: commentObj.nick, author: commentObj.author };
+    $('ttReplyTarget').textContent = commentObj.nick;
+    $('ttReplyBanner').classList.add('show');
+    $('ttCommentInput').placeholder = `Ответ для ${commentObj.nick}...`;
+    $('ttCommentInput').focus();
+  }
+
+  function closeCommentsSheet() {
+    $('ttCommentsBackdrop').classList.remove('open');
+    $('ttCommentsSheet').style.transform = '';
+    clearReplyTarget();
+  }
+
+  function renderSingleComment(c, videoId, isReply = false) {
+    const me = normNick(state.currentNick);
+    const acc = state.accounts[normNick(c.nick)];
+    const prof = acc?.profile || { name: c.author || c.nick || 'Пользователь', nick: c.nick || '@user', color: '#7c5cff' };
+    const likes = Array.isArray(c.likes) ? c.likes : [];
+    const liked = likes.includes(me);
+    const pinnedId = state.tiktokPinnedComment[videoId];
+    const isPinned = !isReply && pinnedId === c.id;
+    const canDelete = isMe(c.nick) || isOwner();
+
+    return `
+      <div class="tt-comment-row ${isPinned ? 'pinned' : ''}" data-cid="${esc(c.id)}">
+        ${avatarHtml(prof, 'avatar-xs')}
+        <div class="tt-comment-body">
+          <div class="tt-comment-author">
+            ${esc(prof.name)} ${badgeHtml(prof.nick)}
+            <span class="nick">${esc(prof.nick)}</span>
+            ${isPinned ? '<span class="tt-pin-tag">Закреплено</span>' : ''}
+          </div>
+          <div class="tt-comment-text">${esc(c.text)}</div>
+          <div class="tt-comment-actions">
+            <span>${esc(fmtTime(c.ts))}</span>
+            <button class="tt-cmt-act-btn ${liked ? 'liked' : ''}" type="button" data-action="like" data-cid="${esc(c.id)}" data-reply="${isReply ? '1' : '0'}">♥ ${likes.length}</button>
+            ${!isReply ? `<button class="tt-cmt-act-btn" type="button" data-action="reply" data-cid="${esc(c.id)}">Ответить</button>` : ''}
+            ${!isReply && isOwner() ? `<button class="tt-cmt-act-btn" type="button" data-action="pin" data-cid="${esc(c.id)}">${isPinned ? 'Открепить' : 'Закрепить'}</button>` : ''}
+            ${canDelete ? `<button class="tt-cmt-act-btn danger" type="button" data-action="del" data-cid="${esc(c.id)}" data-reply="${isReply ? '1' : '0'}">Удалить</button>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCommentsSheet() {
+    const item = getCurrentVideo();
+    if (!item) return;
+    const rawList = getVideoComments(item);
+    const pinnedId = state.tiktokPinnedComment[item.id];
+    const list = rawList.slice().sort((a, b) => {
+      if (a.id === pinnedId) return -1;
+      if (b.id === pinnedId) return 1;
+      return 0;
+    });
+    const total = countAllComments(rawList);
+    $('ttCommentsTitle').textContent = `Комментарии (${total})`;
+    const box = $('ttCommentsList');
+    if (!list.length) {
+      box.innerHTML = `<div class="tt-comments-empty"><strong>Пока нет комментариев</strong><span>Напишите первый комментарий или выберите реакцию выше</span></div>`;
+      return;
+    }
+    box.innerHTML = list.map(c => {
+      const repliesHtml = Array.isArray(c.replies) && c.replies.length
+        ? `<div class="tt-comment-replies">${c.replies.map(r => renderSingleComment(r, item.id, true)).join('')}</div>`
+        : '';
+      return `<div class="tt-comment-thread">${renderSingleComment(c, item.id, false)}${repliesHtml}</div>`;
+    }).join('');
+  }
+
+  async function submitComment() {
+    const item = getCurrentVideo();
+    if (!item) return;
+    const inp = $('ttCommentInput');
+    const text = inp.value.trim();
+    if (!text) return;
+    const acc = meAcc();
+    const newEntry = {
+      id: 'cmt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      nick: acc.profile.nick,
+      author: acc.profile.name,
+      text,
+      likes: [],
+      replies: [],
+      ts: Date.now()
+    };
+    state.tiktokComments[item.id] = state.tiktokComments[item.id] || [];
+    if (replyTarget) {
+      const parent = state.tiktokComments[item.id].find(c => c.id === replyTarget.id);
+      if (parent) {
+        parent.replies = Array.isArray(parent.replies) ? parent.replies : [];
+        parent.replies.push(newEntry);
+      } else {
+        state.tiktokComments[item.id].push(newEntry);
+      }
+      clearReplyTarget();
+    } else {
+      state.tiktokComments[item.id].push(newEntry);
+    }
+    inp.value = '';
+    $('ttCommentCounter').textContent = '0/280';
+    syncDockCounts(item);
+    renderCommentsSheet();
+    $('ttCommentsList').scrollTop = $('ttCommentsList').scrollHeight;
+    await persistAll();
+  }
+
+  $('ttCommentsList').addEventListener('click', async e => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const item = getCurrentVideo();
+    if (!item) return;
+    const action = btn.dataset.action;
+    const cid = btn.dataset.cid;
+    const isReply = btn.dataset.reply === '1';
+    const me = normNick(state.currentNick);
+    const list = state.tiktokComments[item.id] || [];
+
+    const findComment = () => {
+      if (!isReply) return list.find(c => c.id === cid);
+      for (const c of list) {
+        const r = (c.replies || []).find(x => x.id === cid);
+        if (r) return r;
+      }
+      return null;
+    };
+
+    if (action === 'like') {
+      const c = findComment(); if (!c) return;
+      const set = new Set(Array.isArray(c.likes) ? c.likes : []);
+      if (set.has(me)) set.delete(me); else set.add(me);
+      c.likes = Array.from(set);
+      renderCommentsSheet(); await persistAll();
+    } else if (action === 'reply') {
+      const c = list.find(x => x.id === cid); if (!c) return;
+      setReplyTarget(c);
+    } else if (action === 'pin') {
+      if (!isOwner()) return;
+      if (state.tiktokPinnedComment[item.id] === cid) delete state.tiktokPinnedComment[item.id];
+      else state.tiktokPinnedComment[item.id] = cid;
+      renderCommentsSheet(); await persistAll(); toast('Закрепление обновлено', 'success');
+    } else if (action === 'del') {
+      if (!isReply) {
+        const idx = list.findIndex(x => x.id === cid);
+        if (idx >= 0 && (isMe(list[idx].nick) || isOwner())) {
+          list.splice(idx, 1);
+          if (state.tiktokPinnedComment[item.id] === cid) delete state.tiktokPinnedComment[item.id];
+        }
+      } else {
+        for (const c of list) {
+          if (!Array.isArray(c.replies)) continue;
+          const rIdx = c.replies.findIndex(x => x.id === cid);
+          if (rIdx >= 0 && (isMe(c.replies[rIdx].nick) || isOwner())) {
+            c.replies.splice(rIdx, 1);
+            break;
+          }
+        }
+      }
+      syncDockCounts(item); renderCommentsSheet(); await persistAll();
+    }
+  });
+
+  async function tryPlayVideo(v) {
+    if (!v) return;
+    v.muted = ttMuted;
+    try {
+      await v.play();
+      $('ttPausePill').classList.remove('show');
+    } catch {
+      v.muted = true;
+      try {
+        await v.play();
+        $('ttPausePill').textContent = '🔊 Включить звук';
+        $('ttPausePill').classList.add('show');
+      } catch {
+        $('ttPausePill').textContent = '▶ Запустить';
+        $('ttPausePill').classList.add('show');
+      }
+    }
+  }
+
+  function syncTikTokAvatars() {
+    const ownerAvatar = state.accounts[DEV_NICK]?.profile?.avatar || FALLBACK_AVATAR;
+    const topImg = $('ttTopAvatar');
+    const sideImg = $('ttAuthorAvImg');
+    topImg.onerror = () => { topImg.src = FALLBACK_AVATAR; };
+    sideImg.onerror = () => { sideImg.src = FALLBACK_AVATAR; };
+    topImg.src = ownerAvatar;
+    sideImg.src = ownerAvatar;
+  }
+
+  function applyVideoFit(v, stageEl) {
+    if (!v || !v.videoWidth || !v.videoHeight) return;
+    const stageRatio = (stageEl.clientWidth || 1) / (stageEl.clientHeight || 1);
+    const vidRatio = v.videoWidth / v.videoHeight;
+    const isPortraitMatch = Math.abs(stageRatio - vidRatio) < 0.35;
+    v.classList.toggle('fit-cover', isPortraitMatch);
+    v.classList.toggle('fit-contain', !isPortraitMatch);
+  }
+
+  async function buildSlideContent(item, isActive) {
+    if (!item) return '';
+    if (item.embedId) {
+      return `<iframe src="https://www.tiktok.com/embed/v2/${esc(item.embedId)}" allowfullscreen></iframe>`;
+    }
+    let src = item.url || '';
+    if (item.localVideoId) {
+      const localUrl = await IDB.getVideoUrl(item.localVideoId);
+      if (localUrl) { src = localUrl; activeBlobUrls.push(localUrl); }
+    }
+    if (!src) return '';
+    const bg = isActive ? `<div class="tt-slide-bg"><video src="${esc(src)}" muted loop playsinline preload="metadata"></video></div>` : '';
+    return `${bg}<video class="fit-contain" ${isActive ? 'autoplay' : ''} loop playsinline preload="metadata" src="${esc(src)}"></video>`;
+  }
+
+  function resetSlidePositions() {
+    $('ttPrevSlide').classList.remove('dragging');
+    $('ttCurrSlide').classList.remove('dragging');
+    $('ttNextSlide').classList.remove('dragging');
+    $('ttPrevSlide').style.transform = 'translateY(-100%)';
+    $('ttCurrSlide').style.transform = 'translateY(0%)';
+    $('ttNextSlide').style.transform = 'translateY(100%)';
+  }
+
+  async function renderTikTok() {
+    const seq = ++renderSeq;
+    stopAllAudioVideos();
+    syncTikTokAvatars();
+
+    const list = getTtList();
+    const hasItems = list.length > 0;
+    $('ttEmptyState').style.display = hasItems ? 'none' : 'flex';
+    $('ttSideDock').style.display = hasItems ? 'flex' : 'none';
+    $('ttBottomMeta').style.display = hasItems ? 'flex' : 'none';
+    $('ttProgressWrap').style.display = hasItems ? 'block' : 'none';
+
+    activeBlobUrls.forEach(u => URL.revokeObjectURL(u));
+    activeBlobUrls = [];
+
+    if (!hasItems) {
+      $('ttPrevSlide').innerHTML = '';
+      $('ttCurrSlide').innerHTML = '';
+      $('ttNextSlide').innerHTML = '';
+      $('ttCounter').textContent = '0/0';
+      return;
+    }
+
+    ttIdx = ((ttIdx % list.length) + list.length) % list.length;
+    const prevItem = list.length > 1 ? list[(ttIdx - 1 + list.length) % list.length] : null;
+    const currItem = list[ttIdx];
+    const nextItem = list.length > 1 ? list[(ttIdx + 1) % list.length] : null;
+
+    $('ttCounter').textContent = `${ttIdx + 1}/${list.length}`;
+    $('ttProgressBar').style.width = '0%';
+    syncDockCounts(currItem);
+    resetSlidePositions();
+
+    const [prevHtml, currHtml, nextHtml] = await Promise.all([
+      buildSlideContent(prevItem, false),
+      buildSlideContent(currItem, true),
+      buildSlideContent(nextItem, false)
+    ]);
+    if (seq !== renderSeq) return;
+
+    $('ttPrevSlide').innerHTML = prevHtml;
+    $('ttCurrSlide').innerHTML = currHtml;
+    $('ttNextSlide').innerHTML = nextHtml;
+
+    const currSlide = $('ttCurrSlide');
+    const currVideo = currSlide.querySelector(':scope > video');
+    const bgVideo = currSlide.querySelector('.tt-slide-bg video');
+    if (bgVideo) bgVideo.play().catch(() => {});
+
+    if (currVideo) {
+      currVideo.onloadedmetadata = () => applyVideoFit(currVideo, $('ttStage'));
+      currVideo.ontimeupdate = () => {
+        if (currVideo.duration) $('ttProgressBar').style.width = (currVideo.currentTime / currVideo.duration * 100) + '%';
+      };
+      currVideo.onerror = () => {
+        $('ttPausePill').textContent = '⚠ Ошибка загрузки · повтор';
+        $('ttPausePill').classList.add('show');
+      };
+      await tryPlayVideo(currVideo);
+    }
+
+    $('ttAuthorLine').innerHTML = `fakelGram <span class="vb-wrap"><svg viewBox="0 0 48 48"><use href="#verified-badge"/></svg></span> <small>· ${esc(currItem.time || 'сейчас')}</small>`;
+    $('ttDesc').textContent = currItem.title || '';
+    $('ttSoundText').textContent = `♫ ${currItem.sound || 'original sound - fakelgram'}`;
+  }
+
+  function renderAccountsList() {
+    const keys = Object.keys(state.accounts);
+    $('accountsList').innerHTML = keys.map(k => {
+      const acc = state.accounts[k], active = k === state.currentNick;
+      return `<div class="acc-item ${active ? 'active' : ''}"><div><div style="font-weight:700;font-size:14px">${esc(acc.profile.name)} ${badgeHtml(k)} ${active ? '· активен' : ''}</div><div style="color:var(--text-dim)">${esc(k)} · баланс ${fmtCoins(acc.coins)}</div></div>${active ? '' : `<button class="mini-btn primary" data-switch="${esc(k)}">Войти</button>`}</div>`;
+    }).join('');
+    $('accountsList').querySelectorAll('[data-switch]').forEach(b => { b.onclick = () => openAuthModal('login', b.dataset.switch); });
+    $('openCreateAccountBtn').disabled = keys.length >= MAX_ACCOUNTS;
+    $('openCreateAccountBtn').textContent = keys.length >= MAX_ACCOUNTS ? 'Лимит: максимум 2 аккаунта' : 'Создать аккаунт';
+  }
+
+  function renderProfile() {
+    const acc = meAcc(), u = acc.profile;
+    $('profileAvatar').innerHTML = avatarHtml(u, 'avatar-lg');
+    $('profileName').textContent = u.name; $('profileTag').textContent = u.nick;
+    $('nameInput').value = u.name; $('nickInput').value = u.nick;
+    $('keyCodeInput').value = acc.keyCode || ''; $('keyCodeInput').type = 'password'; $('toggleKeyBtn').textContent = 'Показать';
+    $('bioInput').value = u.bio || '';
+    $('profileVerified').style.display = badgeHtml(u.nick) ? 'inline-flex' : 'none';
+    $('coinTopNum').textContent = fmtCoins(acc.coins);
+    syncTikTokAvatars();
+  }
+
+  function renderChats() {
+    const acc = meAcc(), lastFav = acc.notes[acc.notes.length - 1];
+    $('favPreview').textContent = lastFav ? (lastFav.text || 'Медиа') : 'Личные заметки';
+    const dmList = $('dmChatsList'); dmList.innerHTML = '';
+    Object.keys(acc.dms).forEach(k => {
+      if (isMe(k) || !state.accounts[k]) return;
+      const msgs = acc.dms[k] || []; if (!msgs.length) return;
+      const u = state.accounts[k].profile, last = msgs[msgs.length - 1];
+      const row = document.createElement('div'); row.className = 'chat-item';
+      row.innerHTML = `${avatarHtml(u, 'avatar-md')}<div class="chat-item-info"><div class="chat-item-title">${esc(u.name)} ${badgeHtml(k)}</div><div class="chat-item-preview">${esc(last.text || 'Медиа')}</div></div>`;
+      row.onclick = () => openDmChat(k); dmList.appendChild(row);
+    });
+  }
+
+  function renderSearch() {
+    const raw = $('userSearchInput').value.trim(); $('userSearchClear').classList.toggle('show', raw.length > 0);
+    if (!raw) { $('searchResultsWrap').style.display = 'none'; return; }
+    const q = raw.replace(/^@+/, '').toLowerCase();
+    const found = Object.values(state.accounts).map(a => a.profile).filter(u => u.nick.toLowerCase().includes(q) || (u.name || '').toLowerCase().includes(q));
+    $('searchResultsWrap').style.display = 'flex'; $('searchCount').textContent = found.length;
+    const list = $('searchResultsList'); list.innerHTML = '';
+    if (!found.length) { list.innerHTML = `<div class="user-card"><div class="user-meta"><div class="user-name" style="font-style:italic;color:var(--text-dim)">такого нету</div></div></div>`; return; }
+    found.forEach(u => {
+      const acc = state.accounts[u.nick], card = document.createElement('div'); card.className = 'user-card';
+      card.innerHTML = `${avatarHtml(u, 'avatar-sm')}<div class="user-meta"><div class="user-name-row"><span class="user-name">${esc(u.name)}</span>${badgeHtml(u.nick)}</div><div class="user-nick">${esc(u.nick)}</div><div class="user-sub"><span>${fmtCoins(acc?.coins || 0)} F</span><span>·</span><span><i class="online-dot"></i> в сети</span></div></div><div class="user-actions"><button class="mini-btn soft" data-prof>Профиль</button>${isMe(u.nick) ? '' : '<button class="mini-btn primary" data-chat>Чат</button>'}</div>`;
+      card.querySelector('[data-prof]').onclick = e => { e.stopPropagation(); openUserProfile(u.nick); };
+      const ch = card.querySelector('[data-chat]'); if (ch) ch.onclick = e => { e.stopPropagation(); openDmChat(u.nick); };
+      card.onclick = () => openUserProfile(u.nick); list.appendChild(card);
+    });
+  }
+
+  function renderModList() {
+    const list = $('modList');
+    const entries = Object.entries(state.terms).filter(([, v]) => (v.verifiedUntil !== null && isActiveTerm(v.verifiedUntil)) || (v.mutedUntil !== null && isActiveTerm(v.mutedUntil)) || (v.bannedUntil !== null && isActiveTerm(v.bannedUntil)));
+    list.innerHTML = entries.length ? entries.map(([nick, v]) => {
+      const parts = [];
+      if (v.verifiedUntil !== null && isActiveTerm(v.verifiedUntil)) parts.push(`галочка до ${fmtUntil(v.verifiedUntil)}`);
+      if (v.mutedUntil !== null && isActiveTerm(v.mutedUntil)) parts.push(`мут до ${fmtUntil(v.mutedUntil)}`);
+      if (v.bannedUntil !== null && isActiveTerm(v.bannedUntil)) parts.push(`бан до ${fmtUntil(v.bannedUntil)}`);
+      return `<div class="pun-item"><div><strong>${esc(nick)}</strong><div style="color:var(--text-dim)">${esc(parts.join(' · '))}</div></div>${nick === DEV_NICK ? '' : `<button class="pun-rm" data-n="${esc(nick)}">Снять</button>`}</div>`;
+    }).join('') : '<div style="text-align:center;color:var(--text-mute);padding:10px">Пусто</div>';
+    list.querySelectorAll('.pun-rm').forEach(b => { b.onclick = async () => { delete state.terms[b.dataset.n]; await persistAll(); renderAll(); }; });
+  }
+
+  async function loadStories() {
+    const cutoff = Date.now() - 86400000;
+    const raw = await IDB.allStories();
+    stories = raw.filter(s => s && s.expiresAt > cutoff).sort((a, b) => b.ts - a.ts);
+    renderStories();
+  }
+  function renderStories() {
+    const acc = meAcc(), bar = $('storiesBar'); bar.innerHTML = '';
+    const addSlot = document.createElement('div'); addSlot.className = 'story-slot';
+    addSlot.innerHTML = `<div class="story-ring add"><div class="story-inner">+</div><span class="story-plus">+</span></div><div class="story-name">Моя история</div>`;
+    addSlot.onclick = () => { draftStory = null; $('storyFile').value = ''; $('storyCaptionInput').value = ''; $('storyPreviewBox').innerHTML = 'Выберите файл'; $('storyModal').classList.add('open'); };
+    bar.appendChild(addSlot);
+    stories.forEach((s, i) => {
+      const seen = acc.seenStories.includes(s.id), slot = document.createElement('div'); slot.className = 'story-slot';
+      const thumb = s.kind === 'video' ? `<video src="${s.src}" muted playsinline></video>` : `<img src="${s.src}" alt="">`;
+      slot.innerHTML = `<div class="story-ring ${seen ? 'seen' : ''}"><div class="story-inner">${thumb}</div></div><div class="story-name">${esc(s.authorName || 'Вы')}</div>`;
+      slot.onclick = () => openStoryViewer(i); bar.appendChild(slot);
+    });
+  }
+  function openStoryViewer(i) { if (!stories.length) return; viewer.list = stories; viewer.idx = i; $('storyViewer').classList.add('open'); showStorySlide(); }
+  function showStorySlide() {
+    clearTimeout(viewer.timer); const s = viewer.list[viewer.idx]; if (!s) { closeStoryViewer(); return; }
+    const acc = meAcc(); if (!acc.seenStories.includes(s.id)) { acc.seenStories.push(s.id); persistAll(); renderStories(); }
+    $('storyBars').innerHTML = viewer.list.map((_, idx) => `<div class="story-bar"><i id="sbar_${idx}" style="width:${idx < viewer.idx ? '100%' : '0%'}"></i></div>`).join('');
+    $('storyAuthorAv').innerHTML = avatarHtml(acc.profile, 'avatar-sm'); $('storyAuthor').textContent = s.authorName || acc.profile.name;
+    $('storyTime').textContent = fmtTime(s.ts); $('storyCaption').textContent = s.caption || '';
+    const stage = $('storyStage'); stage.innerHTML = '';
+    const next = () => { if (viewer.idx + 1 < viewer.list.length) { viewer.idx++; showStorySlide(); } else closeStoryViewer(); };
+    const barEl = $(`sbar_${viewer.idx}`);
+    if (s.kind === 'video') { const v = document.createElement('video'); v.src = s.src; v.autoplay = true; v.playsInline = true; v.ontimeupdate = () => { if (v.duration && barEl) barEl.style.width = (v.currentTime / v.duration * 100) + '%'; }; v.onended = next; stage.appendChild(v); }
+    else { const img = document.createElement('img'); img.src = s.src; stage.appendChild(img); requestAnimationFrame(() => { if (barEl) { barEl.style.transition = 'width 5s linear'; barEl.style.width = '100%'; } }); viewer.timer = setTimeout(next, 5000); }
+  }
+  function closeStoryViewer() { clearTimeout(viewer.timer); $('storyViewer').classList.remove('open'); $('storyStage').innerHTML = ''; }
+
+  (() => {
+    const wrap = $('chatsWrap'), drawer = $('storiesDrawer');
+    let startY = 0, tracking = false;
+    wrap.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; startY = e.touches[0].clientY; tracking = true; }, { passive: true });
+    wrap.addEventListener('touchend', e => {
+      if (!tracking) return;
+      const dy = (e.changedTouches[0]?.clientY || startY) - startY;
+      tracking = false;
+      if (dy > 65 && wrap.scrollTop <= 4 && !drawer.classList.contains('open')) drawer.classList.add('open');
+      else if (dy < -65 && drawer.classList.contains('open') && wrap.scrollTop <= 20) drawer.classList.remove('open');
+    }, { passive: true });
+  })();
+
+  (() => {
+    const stage = $('ttStage');
+    const prevS = $('ttPrevSlide'), currS = $('ttCurrSlide'), nextS = $('ttNextSlide');
+    let startY = 0, dy = 0, dragging = false, moved = false;
+    const getCount = () => getTtList().length;
+
+    stage.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1 || getCount() < 1) return;
+      startY = e.touches[0].clientY; dy = 0; dragging = true; moved = false;
+      prevS.classList.add('dragging'); currS.classList.add('dragging'); nextS.classList.add('dragging');
+    }, { passive: true });
+
+    stage.addEventListener('touchmove', e => {
+      if (!dragging) return;
+      const h = stage.clientHeight || 1;
+      dy = e.touches[0].clientY - startY;
+      if (Math.abs(dy) > 8) moved = true;
+      const count = getCount();
+      const clamped = (count > 1) ? dy : dy * 0.2;
+      const pct = (clamped / h) * 100;
+      currS.style.transform = `translateY(${pct}%)`;
+      nextS.style.transform = `translateY(${100 + pct}%)`;
+      prevS.style.transform = `translateY(${-100 + pct}%)`;
+    }, { passive: true });
+
+    stage.addEventListener('touchend', () => {
+      if (!dragging) return;
+      dragging = false;
+      const h = stage.clientHeight || 1;
+      const threshold = Math.min(105, h * 0.17);
+      const count = getCount();
+      prevS.classList.remove('dragging'); currS.classList.remove('dragging'); nextS.classList.remove('dragging');
+
+      if (!moved) {
+        const now = Date.now();
+        if (now - lastTapTime < 280) {
+          lastTapTime = 0;
+          toggleLike(true);
+          return;
+        }
+        lastTapTime = now;
+        const v = currS.querySelector(':scope > video');
+        if (!v) return;
+        if (v.paused) tryPlayVideo(v);
+        else { v.pause(); $('ttPausePill').textContent = '▶ Продолжить'; $('ttPausePill').classList.add('show'); }
+        return;
+      }
+      if (dy < -threshold && count > 1) {
+        currS.style.transform = 'translateY(-100%)'; nextS.style.transform = 'translateY(0%)';
+        setTimeout(() => { ttIdx++; renderTikTok(); }, 210);
+      } else if (dy > threshold && count > 1) {
+        currS.style.transform = 'translateY(100%)'; prevS.style.transform = 'translateY(0%)';
+        setTimeout(() => { ttIdx--; renderTikTok(); }, 210);
+      } else {
+        resetSlidePositions();
+      }
+    }, { passive: true });
+
+    let wheelLock = false;
+    stage.addEventListener('wheel', e => {
+      if (wheelLock || getCount() < 2 || Math.abs(e.deltaY) < 35) return;
+      wheelLock = true; ttIdx += e.deltaY > 0 ? 1 : -1; renderTikTok();
+      setTimeout(() => { wheelLock = false; }, 260);
+    }, { passive: true });
+  })();
+
+  (() => {
+    const handle = $('ttSheetHandle'), sheet = $('ttCommentsSheet');
+    let startY = 0, dy = 0, active = false;
+    handle.addEventListener('touchstart', e => {
+      startY = e.touches[0].clientY; dy = 0; active = true;
+      sheet.style.transition = 'none';
+    }, { passive: true });
+    handle.addEventListener('touchmove', e => {
+      if (!active) return;
+      dy = Math.max(0, e.touches[0].clientY - startY);
+      sheet.style.transform = `translateY(${dy}px)`;
+    }, { passive: true });
+    handle.addEventListener('touchend', () => {
+      if (!active) return;
+      active = false;
+      sheet.style.transition = '';
+      if (dy > 110) closeCommentsSheet();
+      else sheet.style.transform = '';
+    }, { passive: true });
+  })();
+
+  $('ttLikeBtn').onclick = () => toggleLike(false);
+  $('ttCommentBtn').onclick = () => {
+    if (!getCurrentVideo()) return;
+    clearReplyTarget();
+    renderCommentsSheet();
+    $('ttCommentsBackdrop').classList.add('open');
+    setTimeout(() => $('ttCommentInput').focus(), 60);
+  };
+  $('ttCommentsClose').onclick = closeCommentsSheet;
+  $('ttCommentsBackdrop').onclick = e => { if (e.target === $('ttCommentsBackdrop')) closeCommentsSheet(); };
+  $('ttReplyCancel').onclick = clearReplyTarget;
+  $('ttCommentSend').onclick = submitComment;
+  $('ttCommentInput').oninput = e => { $('ttCommentCounter').textContent = `${e.target.value.length}/280`; };
+  $('ttCommentInput').onkeydown = e => { if (e.key === 'Enter') submitComment(); };
+  document.querySelectorAll('.tt-emoji-chip').forEach(ch => {
+    ch.onclick = () => {
+      const inp = $('ttCommentInput');
+      inp.value = (inp.value + (inp.value && !inp.value.endsWith(' ') ? ' ' : '') + ch.dataset.emoji).slice(0, 280);
+      $('ttCommentCounter').textContent = `${inp.value.length}/280`;
+      inp.focus();
+    };
+  });
+
+  $('ttPausePill').onclick = async () => {
+    ttMuted = false;
+    const v = $('ttCurrSlide').querySelector(':scope > video');
+    if (v) await tryPlayVideo(v);
+  };
+  $('ttAuthorAvBtn').onclick = () => openUserProfile(DEV_NICK);
+  $('ttTopProfilePill').onclick = () => openUserProfile(DEV_NICK);
+  $('ttAuthorLine').onclick = () => openUserProfile(DEV_NICK);
+  $('ttProgressWrap').onclick = e => {
+    const v = $('ttCurrSlide').querySelector(':scope > video');
+    if (!v || !v.duration) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    v.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * v.duration;
+  };
+
+  function openFavChat() { activeChat = { type: 'fav', nick: null }; $('chatAvatar').innerHTML = `<div class="avatar avatar-sm fav-av"><svg><use href="#ico-bookmark"/></svg></div>`; $('chatTitle').textContent = 'Избранное'; renderMessages(); $('chatScreen').classList.add('open'); }
+  function openDmChat(nick) { const k = normNick(nick); if (!k || isMe(k) || !state.accounts[k]) return; const u = state.accounts[k].profile; activeChat = { type: 'dm', nick: k }; $('chatAvatar').innerHTML = avatarHtml(u, 'avatar-sm'); $('chatTitle').innerHTML = `${esc(u.name)} ${badgeHtml(k)}`; renderMessages(); $('chatScreen').classList.add('open'); }
+  function renderMessages() {
+    const acc = meAcc(), msgs = activeChat.type === 'fav' ? acc.notes : (acc.dms[activeChat.nick] || []);
+    $('chatSub').textContent = activeChat.type === 'fav' ? `${msgs.length} заметок` : activeChat.nick;
+    const box = $('messages'); box.innerHTML = '';
+    msgs.forEach(m => { const media = m.media ? (m.media.kind === 'video' ? `<video src="${m.media.src}" controls playsinline></video>` : `<img src="${m.media.src}" alt="">`) : ''; box.insertAdjacentHTML('beforeend', `<div class="note">${media}${m.text ? `<div>${esc(m.text)}</div>` : ''}<div class="note-time">${fmtTime(m.ts)}</div></div>`); });
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function openUserProfile(nick) {
+    const k = normNick(nick), acc = state.accounts[k]; if (!acc) return;
+    inspectedNick = k; const u = acc.profile;
+    $('userModalAvatar').innerHTML = avatarHtml(u, 'avatar-lg'); $('userModalName').textContent = u.name; $('userModalBadge').innerHTML = badgeHtml(k);
+    $('userModalNick').textContent = k; $('userModalBio').textContent = u.bio || 'Нет описания';
+    $('userModalCoins').textContent = fmtCoins(acc.coins); $('userModalStatus').textContent = isMe(k) ? 'Вы' : 'Аккаунт';
+    $('userModalChatBtn').style.display = isMe(k) ? 'none' : 'block'; $('userModalModBtn').style.display = isAdmin() ? 'block' : 'none';
+    $('userProfileModal').classList.add('open');
+  }
+
+  function openAuthModal(mode, presetNick = '') {
+    authMode = mode; const isReg = mode === 'register';
+    $('authModalTitle').textContent = isReg ? 'Новый аккаунт (2-й слот)' : 'Вход по ключ-коду';
+    $('authNameField').style.display = isReg ? 'block' : 'none'; $('authBioField').style.display = isReg ? 'block' : 'none';
+    $('authSubmitBtn').textContent = isReg ? 'Создать' : 'Войти';
+    $('authNameInput').value = ''; $('authNickInput').value = presetNick; $('authKeyInput').value = ''; $('authBioInput').value = '';
+    $('authModal').classList.add('open');
+  }
+
+  function renderAll() { applySettings(); syncAdminVisibility(); renderAccountsList(); renderProfile(); renderChats(); renderSearch(); renderModList(); renderStories(); if ($('tiktokOverlay').classList.contains('open')) renderTikTok(); }
+
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.onclick = () => {
+      const target = item.dataset.tab;
+      if (target === 'tabManager' && !isAdmin()) { toast('Админ-панель только у @furigram', 'error'); return; }
+      switchTab(target);
+    };
+  });
+
+  function resetUploadModal() {
+    draftTtFile = null;
+    if (draftPreviewUrl) { URL.revokeObjectURL(draftPreviewUrl); draftPreviewUrl = ''; }
+    $('ttFileInput').value = ''; $('ttTitleInput').value = ''; $('ttUrlInput').value = '';
+    const pv = $('ttDraftPreview'); pv.pause(); pv.style.display = 'none'; pv.removeAttribute('src');
+    $('ttDropTitle').textContent = 'Нажмите, чтобы выбрать видео';
+    $('ttDropSub').textContent = 'MP4, WebM, MOV · сохранится в IndexedDB';
+  }
+
+  const openPublishModal = () => {
+    if (!isOwner()) { toast('Опубликовать видео может только @furigram', 'error'); return; }
+    stopAllAudioVideos(); resetUploadModal(); $('tiktokModal').classList.add('open');
+  };
+  $('ttOpenAddTop').onclick = openPublishModal;
+  $('ttEmptyPublishBtn').onclick = openPublishModal;
+  $('tiktokModalClose').onclick = () => { resetUploadModal(); $('tiktokModal').classList.remove('open'); renderTikTok(); };
+
+  $('ttFileInput').onchange = e => {
+    if (!isOwner()) return;
+    const f = e.target.files[0]; if (!f) return;
+    draftTtFile = f;
+    if (draftPreviewUrl) URL.revokeObjectURL(draftPreviewUrl);
+    draftPreviewUrl = URL.createObjectURL(f);
+    const pv = $('ttDraftPreview');
+    pv.muted = true; pv.src = draftPreviewUrl; pv.style.display = 'block'; pv.play().catch(() => {});
+    $('ttDropTitle').textContent = f.name;
+    $('ttDropSub').textContent = `${Math.max(1, Math.round(f.size / 1048576))} МБ · готово к публикации`;
+    if (!$('ttTitleInput').value.trim()) $('ttTitleInput').value = f.name.replace(/\.[^.]+$/, '') + ' #fakelgram';
+  };
+  document.querySelectorAll('.tt-tag-chip').forEach(ch => {
+    ch.onclick = () => {
+      const inp = $('ttTitleInput'), tag = ch.dataset.tag;
+      if (!inp.value.includes(tag)) inp.value = (inp.value.trim() + ' ' + tag).trim();
+      inp.focus();
+    };
+  });
+
+  async function publishVideo() {
+    if (!isOwner()) { toast('Опубликовать видео может только @furigram', 'error'); return; }
+    const rawUrl = $('ttUrlInput').value.trim();
+    const match = rawUrl.match(/video\/(\d+)/);
+    const embedId = match ? match[1] : '';
+    const url = match ? '' : rawUrl;
+    const vidId = 'vid_' + Date.now();
+    if (draftTtFile) await IDB.putVideo(vidId, draftTtFile);
+    if (!draftTtFile && !url && !embedId) { toast('Выберите видеофайл или вставьте ссылку', 'error'); return; }
+    const ttId = 'tt_' + Date.now();
+    state.tiktok.unshift({
+      id: ttId, localVideoId: draftTtFile ? vidId : '',
+      author: 'fakelGram', nick: DEV_NICK, time: 'только что',
+      title: $('ttTitleInput').value.trim() || 'Новое видео #fakelgram',
+      sound: 'original sound - fakelgram', url, embedId
+    });
+    state.tiktokLikesByVideo[ttId] = [];
+    state.tiktokComments[ttId] = [];
+    ttIdx = 0; ttMuted = false;
+    resetUploadModal(); $('tiktokModal').classList.remove('open');
+    await persistAll(); renderTikTok(); toast('Видео опубликовано', 'success');
+  }
+  $('ttSaveBtn').onclick = publishVideo;
+  $('ttTitleInput').onkeydown = e => { if (e.key === 'Enter') publishVideo(); };
+
+  $('toggleKeyBtn').onclick = () => { const inp = $('keyCodeInput'); const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; $('toggleKeyBtn').textContent = show ? 'Скрыть' : 'Показать'; };
+  $('closeStoriesDrawerBtn').onclick = () => $('storiesDrawer').classList.remove('open');
+  $('storyFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; const kind = f.type.startsWith('video/') ? 'video' : 'image'; const src = kind === 'image' ? await compressMedia(f, 720) : await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); }); draftStory = { kind, src }; $('storyPreviewBox').innerHTML = kind === 'video' ? `<video src="${src}" controls muted playsinline style="max-height:200px;width:100%"></video>` : `<img src="${src}" style="max-height:200px;width:100%;object-fit:cover">`; };
+  $('publishStoryBtn').onclick = async () => { if (!draftStory) { toast('Выберите фото или видео', 'error'); return; } await IDB.putStory({ id: 'st_' + Date.now(), kind: draftStory.kind, src: draftStory.src, caption: $('storyCaptionInput').value.trim(), authorName: meAcc().profile.name, ts: Date.now(), expiresAt: Date.now() + 86400000 }); $('storyModal').classList.remove('open'); await loadStories(); toast('История опубликована', 'success'); };
+  $('storyModalClose').onclick = () => $('storyModal').classList.remove('open');
+  $('storyCloseBtn').onclick = closeStoryViewer;
+  $('storyDeleteBtn').onclick = async () => { const s = viewer.list[viewer.idx]; if (!s) return; await IDB.delStory(s.id); closeStoryViewer(); await loadStories(); toast('Удалено', 'success'); };
+  $('storyStage').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left + r.width * 0.35 && viewer.idx > 0) { viewer.idx--; showStorySlide(); } else { viewer.idx++; showStorySlide(); } };
+
+  $('openCreateAccountBtn').onclick = () => { if (Object.keys(state.accounts).length >= MAX_ACCOUNTS) { toast('Можно только 2 аккаунта', 'error'); return; } openAuthModal('register'); };
+  $('openSwitchAccountBtn').onclick = () => openAuthModal('login');
+  $('authModalClose').onclick = () => $('authModal').classList.remove('open');
+  $('authSubmitBtn').onclick = async () => {
+    const nick = normNick($('authNickInput').value), key = $('authKeyInput').value.trim();
+    if (!nick) { toast('Укажите @юзернейм', 'error'); return; }
+    if (authMode === 'login') {
+      const acc = state.accounts[nick]; if (!acc) { toast('Аккаунт не найден', 'error'); return; }
+      if (acc.keyCode && acc.keyCode !== key) { toast('Неверный ключ-код', 'error'); return; }
+      state.currentNick = nick; activeChat = { type: 'fav', nick: null }; $('authModal').classList.remove('open'); $('chatScreen').classList.remove('open');
+      await persistAll(); renderAll(); toast(`Вход: ${nick}`, 'success'); return;
+    }
+    if (Object.keys(state.accounts).length >= MAX_ACCOUNTS) { toast('Максимум 2 аккаунта', 'error'); return; }
+    if (!key) { toast('Нужен ключ-код', 'error'); return; }
+    if (state.accounts[nick]) { toast('Ник уже занят', 'error'); return; }
+    state.accounts[nick] = makeAcc($('authNameInput').value.trim() || nick, nick, key, $('authBioInput').value.trim(), '#0ea5e9', 100);
+    state.currentNick = nick; activeChat = { type: 'fav', nick: null }; $('authModal').classList.remove('open'); $('chatScreen').classList.remove('open');
+    await persistAll(); renderAll(); toast(`Создан ${nick}`, 'success');
+  };
+
+  $('avatarEditBtn').onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = async e => { const f = e.target.files[0]; if (!f) return; const dataUrl = await compressMedia(f, 280); meAcc().profile.avatar = dataUrl; await IDB.putAvatar(state.currentNick, dataUrl); await persistAll(); renderAll(); toast('Аватар сохранён', 'success'); }; inp.click(); };
+  $('saveProfileBtn').onclick = async () => {
+    const acc = meAcc(), oldNick = state.currentNick, name = $('nameInput').value.trim(), nick = normNick($('nickInput').value), key = $('keyCodeInput').value.trim();
+    if (!name || !nick) { toast('Заполните имя и ник', 'error'); return; }
+    if (nick !== oldNick && state.accounts[nick]) { toast('Ник уже занят', 'error'); return; }
+    acc.profile = { ...acc.profile, name, nick, bio: $('bioInput').value.trim() }; acc.keyCode = key || (nick === DEV_NICK ? DEV_KEY : '');
+    if (nick !== oldNick) { delete state.accounts[oldNick]; state.accounts[nick] = acc; state.currentNick = nick; }
+    await persistAll(); renderAll(); toast('Профиль сохранён', 'success');
+  };
+
+  document.querySelectorAll('#modTermChips .chip').forEach(ch => { ch.onclick = () => { document.querySelectorAll('#modTermChips .chip').forEach(x => x.classList.remove('active')); ch.classList.add('active'); modDays = parseInt(ch.dataset.days, 10); }; });
+  const applyMod = async field => { if (!isAdmin()) return; const nick = normNick($('modNick').value); if (!nick) return; const until = modDays === 0 ? 0 : Date.now() + modDays * 86400000; state.terms[nick] = { ...(state.terms[nick] || {}), [field]: until, reason: $('modReason').value.trim() }; await persistAll(); renderAll(); toast('Применено', 'success'); };
+  $('grantVerifyBtn').onclick = () => applyMod('verifiedUntil'); $('muteUserBtn').onclick = () => applyMod('mutedUntil'); $('banUserBtn').onclick = () => applyMod('bannedUntil');
+  const changeCoins = async sign => { if (!isAdmin()) return; const n = normNick($('coinNick').value), acc = state.accounts[n], amt = Math.min(COIN_CAP, Math.max(1, parseInt($('coinAmt').value, 10) || 0)); if (!acc || !amt) return; acc.coins = Math.min(COIN_CAP, Math.max(0, acc.coins + sign * amt)); await persistAll(); renderAll(); toast('Баланс обновлён', 'success'); };
+  $('grantCoinBtn').onclick = () => changeCoins(1); $('takeCoinBtn').onclick = () => changeCoins(-1);
+
+  $('favItem').onclick = openFavChat; $('backBtn').onclick = () => $('chatScreen').classList.remove('open');
+  $('userSearchInput').oninput = renderSearch; $('userSearchClear').onclick = () => { $('userSearchInput').value = ''; renderSearch(); };
+  $('userModalClose').onclick = () => $('userProfileModal').classList.remove('open');
+  $('userModalOpenTabBtn').onclick = () => {
+    const k = inspectedNick; $('userProfileModal').classList.remove('open');
+    if (isMe(k)) switchTab('tabProfile');
+    else { toast('Просмотр другого аккаунта в редакторе доступен после входа в него', 'success'); switchTab('tabSettings'); }
+  };
+  $('userModalChatBtn').onclick = () => { const k = inspectedNick; $('userProfileModal').classList.remove('open'); openDmChat(k); };
+  $('userModalModBtn').onclick = () => { if (!isAdmin()) return; const k = inspectedNick; $('userProfileModal').classList.remove('open'); $('chatScreen').classList.remove('open'); $('modNick').value = k; $('coinNick').value = k; switchTab('tabManager'); };
+
+  const sendMsg = async () => { const text = $('input').value.trim(); if (!text) return; const acc = meAcc(); $('input').value = ''; const msg = { text, ts: Date.now() }; if (activeChat.type === 'fav') acc.notes.push(msg); else { acc.dms[activeChat.nick] = acc.dms[activeChat.nick] || []; acc.dms[activeChat.nick].push(msg); } await persistAll(); renderMessages(); renderChats(); };
+  $('send').onclick = sendMsg; $('input').onkeydown = e => { if (e.key === 'Enter') sendMsg(); };
+  $('chatMediaBtn').onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,video/*'; inp.onchange = async e => { const f = e.target.files[0]; if (!f) return; const kind = f.type.startsWith('video/') ? 'video' : 'image'; const src = kind === 'image' ? await compressMedia(f, 480) : await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); }); const acc = meAcc(), msg = { media: { kind, src }, text: $('input').value.trim(), ts: Date.now() }; $('input').value = ''; if (activeChat.type === 'fav') acc.notes.push(msg); else { acc.dms[activeChat.nick] = acc.dms[activeChat.nick] || []; acc.dms[activeChat.nick].push(msg); } await persistAll(); renderMessages(); renderChats(); }; inp.click(); };
+
+  const bindCheck = (id, key) => { $(id).onchange = async () => { state.settings[key] = $(id).checked; await persistAll(); applySettings(); }; };
+  bindCheck('setDark', 'dark'); bindCheck('setMathBg', 'mathBg'); bindCheck('setCompact', 'compact'); bindCheck('setAnim', 'anim');
+  $('fontSize').oninput = async e => { state.settings.font = +e.target.value; await persistAll(); applySettings(); };
+  $('bubbleRadius').oninput = async e => { state.settings.bubbleRadius = +e.target.value; await persistAll(); applySettings(); };
+
+  $('exportBackupBtn').onclick = async () => { await persistAll(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = 'fakelgram-backup.json'; a.click(); toast('JSON сохранён', 'success'); };
+  $('importBackupBtn').onclick = () => $('importBackupFile').click();
+  $('importBackupFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { try { const p = JSON.parse(r.result); state = { ...defaultState(), ...p, accounts: p.accounts || defaultState().accounts, terms: p.terms || defaultState().terms, settings: { ...defaultState().settings, ...(p.settings || {}) }, tiktok: Array.isArray(p.tiktok) ? p.tiktok : [], tiktokLikesByVideo: p.tiktokLikesByVideo || {}, tiktokComments: p.tiktokComments || {}, tiktokPinnedComment: p.tiktokPinnedComment || {} }; await persistAll(); renderAll(); toast('Восстановлено', 'success'); } catch { toast('Ошибка JSON', 'error'); } }; r.readAsText(f); };
+
+  (async () => {
+    const loaded = await IDB.load();
+    if (loaded && typeof loaded === 'object') {
+      state = {
+        ...defaultState(), ...loaded,
+        accounts: loaded.accounts || defaultState().accounts,
+        terms: loaded.terms || defaultState().terms,
+        settings: { ...defaultState().settings, ...(loaded.settings || {}) },
+        tiktok: Array.isArray(loaded.tiktok) ? loaded.tiktok : [],
+        tiktokLikesByVideo: loaded.tiktokLikesByVideo || {},
+        tiktokComments: loaded.tiktokComments || {},
+        tiktokPinnedComment: loaded.tiktokPinnedComment || {}
+      };
+    }
+    sanitizeAccounts();
+    for (const [k, acc] of Object.entries(state.accounts)) {
+      const savedAv = await IDB.getAvatar(k);
+      if (savedAv) acc.profile.avatar = savedAv;
+    }
+    await persistAll(); renderAll(); await loadStories();
+  })();
+})();
+</script>
+</body>
+</html>
